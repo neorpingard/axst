@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://axst.local/schema/canonical-document.json",
+  "title": "AXST Canonical Document Model",
+  "description": "Schema and enumerated rule values for canonical document records and legacy filename mapping.",
+  "version": 1,
+  "defs": {
+    "canonicalIdPattern": "^axst-(legacy|doc)-[0-9]{4}$",
+    "reviewStatuses": ["quarantined", "pending", "approved", "rejected"],
+    "riskLevels": ["none", "low", "medium", "high"],
+    "sourceKinds": ["legacy-archive", "root-corpus"],
+    "sha256Pattern": "^[0-9a-f]{64}$",
+    "document": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "canonicalId",
+        "title",
+        "source",
+        "sourceKind",
+        "publisher",
+        "legacyFilename",
+        "archivePath",
+        "reviewStatus",
+        "riskLevel",
+        "bytes",
+        "sha256",
+        "riskHits",
+        "highRiskHits",
+        "titleHighRiskHits"
+      ],
+      "properties": {
+        "canonicalId": { "type": "string", "pattern": "^axst-(legacy|doc)-[0-9]{4}$" },
+        "title": { "type": "string", "minLength": 1 },
+        "source": { "type": "string", "minLength": 1 },
+        "sourceKind": { "type": "string", "enum": ["legacy-archive", "root-corpus"] },
+        "publisher": { "type": "string", "minLength": 1 },
+        "legacyFilename": { "type": "string", "minLength": 4, "pattern": "^[^/\\\\]+\\.md$" },
+        "archivePath": { "type": "string", "minLength": 1 },
+        "reviewStatus": { "type": "string", "enum": ["quarantined", "pending", "approved", "rejected"] },
+        "riskLevel": { "type": "string", "enum": ["none", "low", "medium", "high"] },
+        "bytes": { "type": "integer", "minimum": 0 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "riskHits": { "type": "array", "items": { "type": "string" } },
+        "highRiskHits": { "type": "array", "items": { "type": "string" } },
+        "titleHighRiskHits": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "idMap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "generatedAt", "prefix", "mapping"],
+      "properties": {
+        "version": { "type": "integer", "minimum": 1 },
+        "generatedAt": { "type": "string", "minLength": 1 },
+        "prefix": { "type": "string", "pattern": "^axst-(legacy|doc)-$" },
+        "mapping": {
+          "type": "object",
+          "propertyNames": { "pattern": "^[^/\\\\]+\\.md$" },
+          "additionalProperties": { "type": "string", "pattern": "^axst-(legacy|doc)-[0-9]{4}$" }
+        }
+      }
+    }
+  }
+}
