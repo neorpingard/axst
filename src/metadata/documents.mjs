@@ -20,3 +20,29 @@ import { resolveCanonicalId } from './id-map.mjs';
  * @param {object} policy - unified rules policy
  * @param {object} idMap - canonical ID mapping table
  */
+export function buildDocument(contentRecord, policy, idMap) {
+  const { legacyFilename, content, bytes, sha256 } = contentRecord;
+  const risk = classifyRisk(legacyFilename, content, policy);
+  const { publisher } = parseLegacyFilename(legacyFilename);
+  const canonicalId = resolveCanonicalId(idMap.mapping, legacyFilename);
+  const archivePath = resolveArchivePath(legacyFilename, policy);
+  return assertDocument(
+    {
+      canonicalId,
+      title: risk.title,
+      source: archivePath,
+      sourceKind: 'legacy-archive',
+      publisher,
+      legacyFilename,
+      archivePath,
+      reviewStatus: deriveReviewStatus(risk.riskLevel, policy),
+      riskLevel: risk.riskLevel,
+      bytes,
+      sha256,
+      riskHits: risk.riskHits,
+      highRiskHits: risk.highRiskHits,
+      titleHighRiskHits: risk.titleHighRiskHits,
+    },
+    policy.schema,
+  );
+}
