@@ -86,3 +86,28 @@ export function createDocumentLookup(documents) {
 }
 
 /** Resolve a document by canonical ID or legacy filename. */
+export function findDocument(lookup, key) {
+  if (typeof key !== 'string' || !key.trim()) {
+    throw new Error('Document lookup key must be a non-empty string');
+  }
+  const doc = lookup.byId.get(key) ?? lookup.byFilename.get(key);
+  if (!doc) throw new Error(`Unknown document: ${key}`);
+  return doc;
+}
+
+/** Aggregate counts and checksum facts for a document collection. */
+export function summarizeDocuments(documents) {
+  const countBy = (field) => {
+    const result = {};
+    for (const doc of documents) result[doc[field]] = (result[doc[field]] ?? 0) + 1;
+    return result;
+  };
+  return {
+    total: documents.length,
+    bytes: documents.reduce((sum, doc) => sum + doc.bytes, 0),
+    byRiskLevel: countBy('riskLevel'),
+    byReviewStatus: countBy('reviewStatus'),
+    bySourceKind: countBy('sourceKind'),
+    publishers: Object.keys(countBy('publisher')).length,
+  };
+}
