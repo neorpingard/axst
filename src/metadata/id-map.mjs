@@ -48,3 +48,18 @@ export function validateIdMap(idMap, schema) {
   }
   return idMap;
 }
+
+/** Load an existing ID map from disk and validate it. */
+export function loadIdMap(root, schema, mapFile = ID_MAP_FILE) {
+  const filePath = resolve(root, mapFile);
+  if (!existsSync(filePath)) throw new Error(`Missing ID map file: ${filePath}`);
+  let parsed;
+  try {
+    parsed = JSON.parse(readFileSync(filePath, 'utf8'));
+  } catch (error) {
+    throw new Error(`Invalid JSON in ${filePath}: ${error.message}`);
+  }
+  return { ...validateIdMap(parsed, schema), filePath };
+}
+
+/** Build a deterministic ID map from a list of legacy filenames. */
