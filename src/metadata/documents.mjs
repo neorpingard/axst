@@ -46,3 +46,11 @@ export function buildDocument(contentRecord, policy, idMap) {
     policy.schema,
   );
 }
+
+/** Build canonical documents for all archived assets (or an explicit subset). */
+export function buildDocumentIndex(policy, idMap, filenames = listArchiveMarkdown(policy)) {
+  const records = readContentBatch(policy, filenames);
+  return records.map((record) => buildDocument(record, policy, idMap));
+}
+
+/** Build fast lookup indexes for canonical IDs, legacy filenames, and dimensions. */
