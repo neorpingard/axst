@@ -13,3 +13,38 @@ export const DEFAULT_PREFIX = 'axst-legacy-';
 export const ID_SEQUENCE = /^axst-legacy-(\d{4})$/;
 
 /** Validate the mapping table shape, uniqueness, and identifier syntax. */
+export function validateIdMap(idMap, schema) {
+  if (!idMap || typeof idMap !== 'object' || Array.isArray(idMap)) {
+    throw new Error('ID map must be an object');
+  }
+  const def = schema.defs.idMap;
+  for (const field of def.required) {
+    if (!(field in idMap)) throw new Error(`ID map missing required field: ${field}`);
+  }
+  if (!Number.isInteger(idMap.version) || idMap.version < 1) {
+    throw new Error('ID map version must be a positive integer');
+  }
+  if (typeof idMap.generatedAt !== 'string' || !idMap.generatedAt.trim()) {
+    throw new Error('ID map generatedAt must be a non-empty string');
+  }
+  if (typeof idMap.prefix !== 'string' || !idMap.prefix.trim()) {
+    throw new Error('ID map prefix must be a non-empty string');
+  }
+  if (!idMap.mapping || typeof idMap.mapping !== 'object' || Array.isArray(idMap.mapping)) {
+    throw new Error('ID map mapping must be an object');
+  }
+  const usedIds = new Set();
+  for (const [filename, id] of Object.entries(idMap.mapping)) {
+    if (!isValidLegacyFilename(filename)) {
+      throw new Error(`Invalid legacy filename key in ID map: ${filename}`);
+    }
+    if (!isValidCanonicalId(id, schema)) {
+      throw new Error(`Invalid canonical ID for ${filename}: ${String(id)}`);
+    }
+    if (usedIds.has(id)) {
+      throw new Error(`Duplicate canonical ID ${id} (also assigned to another file)`);
+    }
+    usedIds.add(id);
+  }
+  return idMap;
+}
