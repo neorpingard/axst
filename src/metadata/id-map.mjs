@@ -63,3 +63,33 @@ export function loadIdMap(root, schema, mapFile = ID_MAP_FILE) {
 }
 
 /** Build a deterministic ID map from a list of legacy filenames. */
+export function createIdMap(filenames, options = {}) {
+  const generatedAt = options.generatedAt ?? new Date().toISOString().slice(0, 10);
+  const prefix = options.prefix ?? DEFAULT_PREFIX;
+  if (typeof generatedAt !== 'string' || !generatedAt.trim()) {
+    throw new Error('generatedAt must be a non-empty string');
+  }
+  const sorted = [...new Set(filenames)].sort((a, b) => a.localeCompare(b, 'zh-CN'));
+  for (const filename of sorted) {
+    if (!isValidLegacyFilename(filename)) {
+      throw new Error(`Invalid legacy filename: ${String(filename)}`);
+    }
+  }
+  const mapping = {};
+  sorted.forEach((filename, index) => {
+    mapping[filename] = `${prefix}${String(index + 1).padStart(4, '0')}`;
+  });
+  return { version: 1, generatedAt, prefix, mapping };
+}
+
+/** Write an ID map only when its serialized content changes. */
+export function writeIdMap(root, idMap, schema, mapFile = ID_MAP_FILE) {
+  validateIdMap(idMap, schema);
+  const filePath = resolve(root, mapFile);
+  const content = JSON.stringify(idMap, null, 2) + '\n';
+  if (existsSync(filePath) && readFileSync(filePath, 'utf8') === content) return false;
+  const dir = dirname(filePath);
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+  writeFileSync(filePath, content, 'utf8');
+  return true;
+}
