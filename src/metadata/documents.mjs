@@ -54,3 +54,35 @@ export function buildDocumentIndex(policy, idMap, filenames = listArchiveMarkdow
 }
 
 /** Build fast lookup indexes for canonical IDs, legacy filenames, and dimensions. */
+export function createDocumentLookup(documents) {
+  const byId = new Map();
+  const byFilename = new Map();
+  const byTitle = new Map();
+  const byPublisher = new Map();
+  const byRiskLevel = new Map();
+  const byReviewStatus = new Map();
+
+  const push = (map, key, doc) => {
+    const list = map.get(key) ?? [];
+    list.push(doc);
+    map.set(key, list);
+  };
+
+  for (const doc of documents) {
+    if (byId.has(doc.canonicalId)) {
+      throw new Error(`Duplicate canonicalId in document index: ${doc.canonicalId}`);
+    }
+    if (byFilename.has(doc.legacyFilename)) {
+      throw new Error(`Duplicate legacyFilename in document index: ${doc.legacyFilename}`);
+    }
+    byId.set(doc.canonicalId, doc);
+    byFilename.set(doc.legacyFilename, doc);
+    push(byTitle, doc.title, doc);
+    push(byPublisher, doc.publisher, doc);
+    push(byRiskLevel, doc.riskLevel, doc);
+    push(byReviewStatus, doc.reviewStatus, doc);
+  }
+  return { byId, byFilename, byTitle, byPublisher, byRiskLevel, byReviewStatus };
+}
+
+/** Resolve a document by canonical ID or legacy filename. */
