@@ -93,3 +93,28 @@ export function writeIdMap(root, idMap, schema, mapFile = ID_MAP_FILE) {
   writeFileSync(filePath, content, 'utf8');
   return true;
 }
+
+/** Reverse-lookup helpers with explicit failure messages. */
+export function resolveCanonicalId(mapping, filename) {
+  const id = mapping[filename];
+  if (typeof id !== 'string') {
+    throw new Error(`No canonical ID mapped for legacy filename: ${filename}`);
+  }
+  return id;
+}
+
+export function resolveLegacyFilename(mapping, canonicalId) {
+  const matches = Object.entries(mapping)
+    .filter(([, id]) => id === canonicalId)
+    .map(([filename]) => filename);
+  if (matches.length === 0) throw new Error(`No legacy filename mapped for canonical ID: ${canonicalId}`);
+  if (matches.length > 1) throw new Error(`Ambiguous canonical ID ${canonicalId}: ${matches.length} filenames`);
+  return matches[0];
+}
+
+/** Determine the numeric sequence of a canonical ID, or throw when malformed. */
+export function canonicalIdSequence(canonicalId) {
+  const match = ID_SEQUENCE.exec(canonicalId);
+  if (!match) throw new Error(`Unsupported canonical ID sequence: ${canonicalId}`);
+  return Number(match[1]);
+}
