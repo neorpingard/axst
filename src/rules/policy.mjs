@@ -34,3 +34,49 @@ export function loadSchema(root, schemaFile = DEFAULT_SCHEMA_FILE) {
 }
 
 /** Load the unified rule policy from content-sources.json and schema.json. */
+export function loadPolicy(root, options = {}) {
+  const sourcesFile = options.sourcesFile ?? DEFAULT_SOURCES_FILE;
+  const schemaFile = options.schemaFile ?? DEFAULT_SCHEMA_FILE;
+  const sourcesPath = resolve(root, sourcesFile);
+  if (!existsSync(sourcesPath)) throw new Error(`Missing config file: ${sourcesPath}`);
+  let sources;
+  try {
+    sources = JSON.parse(readFileSync(sourcesPath, 'utf8'));
+  } catch (error) {
+    throw new Error(`Invalid JSON in ${sourcesPath}: ${error.message}`);
+  }
+  if (!Array.isArray(sources.riskTerms) || !Array.isArray(sources.highRiskTerms)) {
+    throw new Error('config.riskTerms and config.highRiskTerms must be arrays');
+  }
+  if (typeof sources.archiveDir !== 'string' || !sources.archiveDir) {
+    throw new Error('config.archiveDir must be a non-empty string');
+  }
+  const schema = loadSchema(root, schemaFile);
+  return {
+    root: resolve(root),
+    sources,
+    schema,
+    archiveDir: sources.archiveDir,
+    riskTerms: sources.riskTerms,
+    highRiskTerms: sources.highRiskTerms,
+    exclude: Array.isArray(sources.exclude) ? sources.exclude : [],
+  };
+}
+
+/** Validate a single canonical ID against the schema pattern. */
+export function isValidCanonicalId(canonicalId, schema) {
+  return typeof canonicalId === 'string' && new RegExp(schema.defs.canonicalIdPattern).test(canonicalId);
+}
+
+/** Validate a legacy filename is a plain `.md` basename without path traversal. */
+export function isValidLegacyFilename(filename) {
+  return (
+    typeof filename === 'string' &&
+    filename.length >= 4 &&
+    filename.toLowerCase().endsWith('.md') &&
+    filename.slice(0, -3).trim().length > 0 &&
+    !filename.includes('/') &&
+    !filename.includes('\\') &&
+    !filename.includes('..')
+  );
+}
