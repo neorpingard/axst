@@ -114,3 +114,16 @@ export function run(options = parseArgs(process.argv.slice(2))) {
     findDocument: (key) => findDocument(lookup, key),
   };
 }
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    const result = run();
+    console.log(
+      `[canonical-documents${result.written.idMap || result.written.markdown || result.written.json ? '' : ' dry-run'}] ` +
+        `documents=${result.documents.length} ids=${Object.keys(result.idMap.mapping).length} added=${result.added.length}`,
+    );
+  } catch (error) {
+    console.error(`canonical-documents failed: ${error.message}`);
+    process.exitCode = 1;
+  }
+}
