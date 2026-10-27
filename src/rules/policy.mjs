@@ -149,3 +149,47 @@ export function deriveReviewStatus(riskLevel, policy) {
 }
 
 /** Validate a canonical document object against structural schema rules. */
+export function assertDocument(doc, schema) {
+  const def = schema.defs.document;
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
+    throw new Error('Document must be an object');
+  }
+  for (const field of def.required) {
+    if (!(field in doc)) throw new Error(`Document missing required field: ${field}`);
+  }
+  for (const field of Object.keys(doc)) {
+    if (!(field in def.properties)) throw new Error(`Unexpected document field: ${field}`);
+  }
+  if (!isValidCanonicalId(doc.canonicalId, schema)) {
+    throw new Error(`Invalid canonicalId: ${String(doc.canonicalId)}`);
+  }
+  for (const [field, key] of [
+    ['reviewStatus', 'reviewStatuses'],
+    ['riskLevel', 'riskLevels'],
+    ['sourceKind', 'sourceKinds'],
+  ]) {
+    if (!schema.defs[key].includes(doc[field])) {
+      throw new Error(`Invalid ${field}: ${String(doc[field])}`);
+    }
+  }
+  if (!isValidLegacyFilename(doc.legacyFilename)) {
+    throw new Error(`Invalid legacyFilename: ${String(doc.legacyFilename)}`);
+  }
+  if (!new RegExp(def.properties.sha256.pattern).test(doc.sha256)) {
+    throw new Error(`Invalid sha256 for ${doc.legacyFilename}`);
+  }
+  if (!Number.isInteger(doc.bytes) || doc.bytes < 0) {
+    throw new Error(`Invalid bytes for ${doc.legacyFilename}`);
+  }
+  for (const field of ['title', 'source', 'publisher', 'archivePath']) {
+    if (typeof doc[field] !== 'string' || doc[field].trim().length === 0) {
+      throw new Error(`Invalid ${field} for ${doc.legacyFilename}`);
+    }
+  }
+  for (const field of ['riskHits', 'highRiskHits', 'titleHighRiskHits']) {
+    if (!Array.isArray(doc[field]) || !doc[field].every((item) => typeof item === 'string')) {
+      throw new Error(`Invalid ${field} for ${doc.legacyFilename}`);
+    }
+  }
+  return doc;
+}
