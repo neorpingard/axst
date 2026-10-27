@@ -115,3 +115,37 @@ export function parseLegacyFilename(filename) {
 }
 
 /** Deterministic term matching against title and body (case-insensitive). */
+export function matchTerms(text, terms) {
+  const lower = String(text ?? '').toLowerCase();
+  return terms.filter((term) => typeof term === 'string' && term.length > 0 && lower.includes(term.toLowerCase()));
+}
+
+/**
+ * Classify a document's risk level from its legacy filename and body content.
+ * `high` wins over `medium`, which wins over `none`; schema enums are the source
+ * of truth for allowed levels.
+ */
+export function classifyRisk(filename, content, policy) {
+  const { title } = parseLegacyFilename(filename);
+  const riskHits = matchTerms(content, policy.riskTerms);
+  const highRiskHits = matchTerms(content, policy.highRiskTerms);
+  const titleHighRiskHits = matchTerms(title, policy.highRiskTerms);
+  const levels = policy.schema.defs.riskLevels;
+  let level = 'none';
+  if (highRiskHits.length > 0 || titleHighRiskHits.length > 0) {
+    level = levels.includes('high') ? 'high' : levels[levels.length - 1];
+  } else if (riskHits.length > 0) {
+    level = levels.includes('medium') ? 'medium' : level;
+  }
+  return { title, riskLevel: level, riskHits, highRiskHits, titleHighRiskHits };
+}
+
+/** Derive the review status implied by a risk level. */
+export function deriveReviewStatus(riskLevel, policy) {
+  const statuses = policy.schema.defs.reviewStatuses;
+  if (riskLevel === 'high') return statuses.includes('quarantined') ? 'quarantined' : statuses[0];
+  if (riskLevel === 'medium' || riskLevel === 'low') return statuses.includes('pending') ? 'pending' : statuses[0];
+  return statuses.includes('approved') ? 'approved' : statuses[0];
+}
+
+/** Validate a canonical document object against structural schema rules. */
