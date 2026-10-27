@@ -84,3 +84,33 @@ export function syncIdMap(policy, filenames, options = {}) {
   );
   return { idMap, created: false, added };
 }
+
+/** Execute the full four-layer pipeline. */
+export function run(options = parseArgs(process.argv.slice(2))) {
+  const policy = loadPolicy(options.root);
+  const filenames = listArchiveMarkdown(policy);
+  const { idMap, added } = syncIdMap(policy, filenames, { generatedAt: options.generatedAt });
+  const documents = buildDocumentIndex(policy, idMap, filenames);
+  const lookup = createDocumentLookup(documents);
+  const mdReport = renderDocumentReport(documents, idMap, policy, { generatedAt: options.generatedAt });
+  const jsonReport = renderJsonReport(documents, idMap, policy, { generatedAt: options.generatedAt });
+
+  const written = { idMap: false, markdown: false, json: false };
+  if (!options.dryRun) {
+    written.idMap = writeIdMap(policy.root, idMap, policy.schema);
+    written.markdown = writeReport(policy.root, DOCUMENT_REPORT_FILE, mdReport);
+    written.json = writeReport(policy.root, JSON_REPORT_FILE, jsonReport);
+  }
+  return {
+    policy,
+    idMap,
+    documents,
+    lookup,
+    added,
+    reports: { markdown: mdReport, json: jsonReport },
+    written,
+    resolveCanonicalId: (filename) => resolveCanonicalId(idMap.mapping, filename),
+    resolveLegacyFilename: (id) => resolveLegacyFilename(idMap.mapping, id),
+    findDocument: (key) => findDocument(lookup, key),
+  };
+}
