@@ -80,3 +80,38 @@ export function isValidLegacyFilename(filename) {
     !filename.includes('..')
   );
 }
+
+/**
+ * Resolve and validate the canonical archive path for a legacy filename.
+ * Rejects absolute paths and any path escaping the configured archive directory.
+ */
+export function resolveArchivePath(filename, policy) {
+  if (!isValidLegacyFilename(filename)) {
+    throw new Error(`Invalid legacy filename: ${String(filename)}`);
+  }
+  const archiveRoot = resolve(policy.root, policy.archiveDir);
+  const archivePath = resolve(archiveRoot, filename);
+  const rel = relative(archiveRoot, archivePath).split(sep).join('/');
+  if (!rel || rel.startsWith('../') || rel === '..' || rel.includes('/')) {
+    throw new Error(`Archive path escapes ${policy.archiveDir}: ${filename}`);
+  }
+  return posix.join(policy.archiveDir.split(sep).join('/'), filename);
+}
+
+/** Parse title and publisher out of a legacy filename (`<title>--<publisher>.md`). */
+export function parseLegacyFilename(filename) {
+  if (!isValidLegacyFilename(filename)) {
+    throw new Error(`Invalid legacy filename: ${String(filename)}`);
+  }
+  const stem = filename.replace(/\.md$/i, '');
+  const splitAt = stem.lastIndexOf('--');
+  if (splitAt <= 0 || splitAt === stem.length - 2) {
+    return { title: stem, publisher: 'unknown' };
+  }
+  return {
+    title: stem.slice(0, splitAt).trim() || stem,
+    publisher: stem.slice(splitAt + 2).trim() || 'unknown',
+  };
+}
+
+/** Deterministic term matching against title and body (case-insensitive). */
