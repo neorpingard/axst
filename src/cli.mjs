@@ -48,3 +48,39 @@ export function parseArgs(argv) {
   }
   return options;
 }
+
+/**
+ * Load an existing ID map, extend it with newly discovered files, and
+ * validate that no historical mapping changed.
+ */
+export function syncIdMap(policy, filenames, options = {}) {
+  const generatedAt = options.generatedAt;
+  const mapFile = options.idMapFile ?? ID_MAP_FILE;
+  const filePath = resolve(policy.root, mapFile);
+  if (!existsSync(filePath)) {
+    const created = createIdMap(filenames, {
+      generatedAt: generatedAt ?? policy.sources.generatedAt,
+      prefix: 'axst-legacy-',
+    });
+    return { idMap: validateIdMap(created, policy.schema), created: true, added: Object.keys(created.mapping) };
+  }
+  const existing = loadIdMap(policy.root, policy.schema, mapFile);
+  const mapping = { ...existing.mapping };
+  const added = [];
+  for (const filename of [...filenames].sort((a, b) => a.localeCompare(b, 'zh-CN'))) {
+    if (!(filename in mapping)) {
+      mapping[filename] = `${existing.prefix}${String(Object.keys(mapping).length + 1).padStart(4, '0')}`;
+      added.push(filename);
+    }
+  }
+  const idMap = validateIdMap(
+    {
+      version: existing.version,
+      generatedAt: generatedAt ?? existing.generatedAt,
+      prefix: existing.prefix,
+      mapping,
+    },
+    policy.schema,
+  );
+  return { idMap, created: false, added };
+}
