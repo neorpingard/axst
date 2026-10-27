@@ -79,3 +79,19 @@ export function renderDocumentReport(documents, idMap, policy, options = {}) {
   }
   return lines.join('\n');
 }
+
+/** Render the machine-readable JSON report payload. */
+export function renderJsonReport(documents, idMap, policy, options = {}) {
+  const payload = {
+    version: 1,
+    generatedAt: options.generatedAt ?? idMap.generatedAt,
+    schemaFile: 'config/schema.json',
+    idMapFile: options.idMapFile ?? 'config/canonical-id-map.json',
+    archiveDir: policy.archiveDir,
+    summary: summarizeDocuments(documents),
+    missingMappings: findMissingMappings(idMap, documents),
+    mapping: idMap.mapping,
+    documents,
+  };
+  return JSON.stringify(payload, null, 2) + '\n';
+}
