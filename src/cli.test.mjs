@@ -108,3 +108,15 @@ test('run writes ID map, Markdown report and JSON report, and preserves historic
     fixture.cleanup();
   }
 });
+
+test('syncIdMap rejects tampered ID maps', () => {
+  const fixture = makeFixture();
+  try {
+    const policy = loadPolicy(fixture.root);
+    const { idMap } = syncIdMap(policy, ['a.md'], { generatedAt: '2026-10-29' });
+    idMap.mapping['a.md'] = 'invalid-id';
+    assert.throws(() => syncIdMap(policy, ['a.md'], { generatedAt: '2026-10-29' }), /Invalid canonical ID/);
+  } finally {
+    fixture.cleanup();
+  }
+});
