@@ -100,3 +100,49 @@ test('writeIdMap and loadIdMap persist and reverse-resolve legacy references', (
     fixture.cleanup();
   }
 });
+
+test('buildDocumentIndex binds canonical ID, source, status, risk level and archive path', () => {
+  const fixture = makeFixture();
+  try {
+    const files = [
+      '2026全网最高邀请码--海丝财经.md',
+      '2026倍投数学说明--测试财经.md',
+      '2026安全常识--临沂财经.md',
+    ];
+    const idMap = createIdMap(files, { generatedAt: '2026-10-29' });
+    const documents = buildDocumentIndex(fixture.policy, idMap, files);
+    assert.equal(documents.length, 3);
+    assert.equal(documents[0].canonicalId, 'axst-legacy-0001');
+    assert.equal(documents[0].sourceKind, 'legacy-archive');
+    assert.equal(documents[0].publisher, '测试财经');
+    assert.equal(documents[0].reviewStatus, 'pending');
+    assert.equal(documents[0].riskLevel, 'medium');
+    assert.match(documents[0].sha256, /^[0-9a-f]{64}$/);
+
+    const high = documents.find((d) => d.legacyFilename.includes('邀请码'));
+    assert.equal(high.riskLevel, 'high');
+    assert.equal(high.reviewStatus, 'quarantined');
+    assert.equal(high.archivePath, 'archive/legacy-markdown/2026全网最高邀请码--海丝财经.md');
+    assert.equal(high.source, high.archivePath);
+
+    const clean = documents.find((d) => d.legacyFilename.includes('安全常识'));
+    assert.equal(clean.riskLevel, 'none');
+    assert.equal(clean.reviewStatus, 'approved');
+
+    const lookup = createDocumentLookup(documents);
+    assert.equal(findDocument(lookup, high.canonicalId), high);
+    assert.equal(findDocument(lookup, high.legacyFilename), high);
+    assert.throws(() => findDocument(lookup, 'unknown'), /Unknown document/);
+    assert.throws(() => findDocument(lookup, ''), /non-empty string/);
+    assert.throws(() => createDocumentLookup([...documents, documents[0]]), /Duplicate canonicalId/);
+
+    const summary = summarizeDocuments(documents);
+    assert.equal(summary.total, 3);
+    assert.equal(summary.byRiskLevel.high, 1);
+    assert.equal(summary.byRiskLevel.medium, 1);
+    assert.equal(summary.byRiskLevel.none, 1);
+    assert.equal(summary.byReviewStatus.quarantined, 1);
+  } finally {
+    fixture.cleanup();
+  }
+});
