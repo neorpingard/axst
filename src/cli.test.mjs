@@ -80,3 +80,31 @@ test('run --dry-run computes canonical documents without writing artifacts', () 
     fixture.cleanup();
   }
 });
+
+test('run writes ID map, Markdown report and JSON report, and preserves historical IDs', () => {
+  const fixture = makeFixture();
+  try {
+    const first = run({ root: fixture.root, dryRun: false, generatedAt: '2026-10-29' });
+    assert.equal(first.written.idMap, true);
+    assert.equal(first.written.markdown, true);
+    assert.equal(first.written.json, true);
+    assert.equal(readFileSync(join(fixture.root, 'config', 'canonical-id-map.json'), 'utf8').includes('axst-legacy-0002'), true);
+    assert.match(readFileSync(join(fixture.root, 'docs', 'canonical-documents.md'), 'utf8'), /历史引用追踪/);
+    const json = JSON.parse(readFileSync(join(fixture.root, 'config', 'canonical-documents.json'), 'utf8'));
+    assert.equal(json.summary.total, 2);
+
+    const second = run({ root: fixture.root, dryRun: false, generatedAt: '2026-10-29' });
+    assert.equal(second.written.idMap, false);
+    assert.equal(second.written.markdown, false);
+    assert.deepEqual(second.added, []);
+    assert.equal(second.resolveCanonicalId('2026安全常识--临沂财经.md'), 'axst-legacy-0002');
+
+    writeFileSync(join(fixture.archive, '2026新增文档--测试财经.md'), '倍投说明', 'utf8');
+    const third = run({ root: fixture.root, dryRun: false, generatedAt: '2026-10-29' });
+    assert.deepEqual(third.added, ['2026新增文档--测试财经.md']);
+    assert.equal(third.resolveCanonicalId('2026新增文档--测试财经.md'), 'axst-legacy-0003');
+    assert.equal(third.resolveCanonicalId('2026安全常识--临沂财经.md'), 'axst-legacy-0002');
+  } finally {
+    fixture.cleanup();
+  }
+});
