@@ -67,3 +67,20 @@ function makeFixture() {
   writeFileSync(join(archive, '2026安全常识--临沂财经.md'), '安全常识', 'utf8');
   return { root, policy: loadPolicy(root), schema: loadSchema(root), cleanup: () => rmSync(root, { recursive: true, force: true }) };
 }
+
+test('createIdMap is deterministic and validates shape and uniqueness', () => {
+  const fixture = makeFixture();
+  const { schema } = fixture;
+  try {
+    const map = createIdMap(['b.md', 'a.md', 'a.md'], { generatedAt: '2026-10-29' });
+    assert.deepEqual(map.mapping, { 'a.md': 'axst-legacy-0001', 'b.md': 'axst-legacy-0002' });
+    assert.equal(canonicalIdSequence(map.mapping['b.md']), 2);
+    validateIdMap(map, schema);
+    assert.throws(() => validateIdMap({ ...map, mapping: { 'a.md': 'axst-legacy-0001', 'b.md': 'axst-legacy-0001' } }, schema), /Duplicate canonical ID/);
+    assert.throws(() => validateIdMap({ ...map, mapping: { '../a.md': 'axst-legacy-0001' } }, schema), /Invalid legacy filename key/);
+    assert.throws(() => createIdMap(['../a.md']), /Invalid legacy filename/);
+    assert.throws(() => canonicalIdSequence('bad-id'), /Unsupported canonical ID sequence/);
+  } finally {
+    fixture.cleanup();
+  }
+});
