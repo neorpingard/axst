@@ -84,3 +84,19 @@ test('createIdMap is deterministic and validates shape and uniqueness', () => {
     fixture.cleanup();
   }
 });
+
+test('writeIdMap and loadIdMap persist and reverse-resolve legacy references', () => {
+  const fixture = makeFixture();
+  try {
+    const idMap = createIdMap(['a.md', 'b.md'], { generatedAt: '2026-10-29' });
+    assert.equal(writeIdMap(fixture.root, idMap, fixture.schema), true);
+    assert.equal(writeIdMap(fixture.root, idMap, fixture.schema), false);
+    const loaded = loadIdMap(fixture.root, fixture.schema);
+    assert.equal(resolveCanonicalId(loaded.mapping, 'b.md'), 'axst-legacy-0002');
+    assert.equal(resolveLegacyFilename(loaded.mapping, 'axst-legacy-0002'), 'b.md');
+    assert.throws(() => resolveCanonicalId(loaded.mapping, 'unknown.md'), /No canonical ID mapped/);
+    assert.throws(() => resolveLegacyFilename(loaded.mapping, 'axst-legacy-9999'), /No legacy filename mapped/);
+  } finally {
+    fixture.cleanup();
+  }
+});
