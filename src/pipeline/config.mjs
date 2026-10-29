@@ -91,3 +91,19 @@ export function validatePipelineConfig(config, options = {}) {
   }
   return config;
 }
+
+/** Load both the pipeline config and the rules policy for a project root. */
+export function loadPipeline(root, options = {}) {
+  const pipelineConfig = loadPipelineConfig(root, options);
+  const policy = loadPolicy(root, {
+    sourcesFile: options.sourcesFile ?? DEFAULT_SOURCES_FILE,
+    schemaFile: options.schemaFile ?? DEFAULT_SCHEMA_FILE,
+  });
+  return {
+    root: resolve(root),
+    config: pipelineConfig,
+    policy,
+    generatedAt: options.generatedAt ?? pipelineConfig.generatedAt,
+    dryRun: Boolean(options.dryRun),
+  };
+}
