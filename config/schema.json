@@ -60,6 +60,18 @@
           "additionalProperties": { "type": "string", "pattern": "^axst-(legacy|doc)-[0-9]{4}$" }
         }
       }
+    },
+    "auditError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "code", "filename", "message"],
+      "properties": {
+        "stage": { "type": "string", "enum": ["scan", "parse", "dedupe", "risk", "report"] },
+        "code": { "type": "string", "minLength": 1 },
+        "filename": { "type": "string" },
+        "message": { "type": "string", "minLength": 1 },
+        "cause": { "type": "string" }
+      }
     }
   }
 }
