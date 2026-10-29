@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "generatedAt": "2026-11-04",
+  "stages": ["scan", "parse", "dedupe", "risk", "report"],
+  "sources": {
+    "archiveDir": "archive/legacy-markdown",
+    "scanRootMarkdown": true,
+    "extensions": [".md"],
+    "exclude": ["README.md", "CHANGELOG.md", "docs/**", "reports/**", "node_modules/**", ".git/**"]
+  },
+  "parse": {
+    "maxBytes": 2097152,
+    "rejectInvalidUtf8": true
+  },
+  "dedupe": {
+    "exactBy": "sha256",
+    "nearBy": "normalizedTitle",
+    "keepStrategy": "first-deterministic"
+  },
+  "reports": {
+    "dir": "reports",
+    "json": "reports/audit-report.json",
+    "markdown": "reports/audit-report.md",
+    "errors": "reports/audit-errors.json"
+  },
+  "exitCodes": {
+    "success": 0,
+    "fileErrors": 2,
+    "fatal": 1
+  }
+}
