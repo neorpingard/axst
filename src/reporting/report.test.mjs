@@ -45,3 +45,16 @@ const DOCUMENTS = [
     titleHighRiskHits: [],
   },
 ];
+
+test('renderDocumentReport renders summary, mapping table, and traceability guidance', () => {
+  const idMap = createIdMap(DOCUMENTS.map((d) => d.legacyFilename), { generatedAt: '2026-10-29' });
+  const report = renderDocumentReport(DOCUMENTS, idMap, POLICY, { generatedAt: '2026-10-29' });
+  assert.match(report, /规范文档总数 \| 2/);
+  assert.match(report, /ID 映射表条目数 \| 2/);
+  assert.match(report, /映射缺失文件数 \| 0/);
+  assert.match(report, /归档内容总字节 \| 140/);
+  assert.match(report, /\| `axst-legacy-0001` \| `2026全网最高邀请码--海丝财经\.md` \|/);
+  assert.match(report, /\| high \| 1 \|/);
+  assert.match(report, /\| quarantined \| 1 \|/);
+  assert.match(report, /历史引用追踪/);
+});
