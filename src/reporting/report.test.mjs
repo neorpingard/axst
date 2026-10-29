@@ -58,3 +58,12 @@ test('renderDocumentReport renders summary, mapping table, and traceability guid
   assert.match(report, /\| quarantined \| 1 \|/);
   assert.match(report, /历史引用追踪/);
 });
+
+test('findMissingMappings detects mappings without archived documents', () => {
+  const idMap = createIdMap([DOCUMENTS[0].legacyFilename, 'gone.md'], { generatedAt: '2026-10-29' });
+  assert.deepEqual(findMissingMappings(idMap, DOCUMENTS), ['gone.md']);
+  const report = renderDocumentReport(DOCUMENTS, idMap, POLICY);
+  assert.match(report, /映射缺失文件数 \| 1/);
+  assert.match(report, /映射表中缺失的归档文件/);
+  assert.match(report, /- `gone\.md`/);
+});
