@@ -107,3 +107,14 @@ export function loadPipeline(root, options = {}) {
     dryRun: Boolean(options.dryRun),
   };
 }
+
+/** Match a POSIX relative path against exclude globs (`name`, `*.ext`, `dir/**`). */
+export function isExcludedPath(posixPath, exclude) {
+  const segments = posixPath.split('/');
+  const base = segments[segments.length - 1];
+  return exclude.some((pattern) => {
+    if (pattern.endsWith('/**')) return posixPath.startsWith(pattern.slice(0, -3) + '/');
+    if (pattern.startsWith('*.')) return base.endsWith(pattern.slice(1));
+    return posixPath === pattern || segments.includes(pattern);
+  });
+}
