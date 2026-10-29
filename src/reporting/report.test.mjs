@@ -67,3 +67,27 @@ test('findMissingMappings detects mappings without archived documents', () => {
   assert.match(report, /映射表中缺失的归档文件/);
   assert.match(report, /- `gone\.md`/);
 });
+
+test('renderJsonReport produces complete machine-readable payload', () => {
+  const idMap = createIdMap(DOCUMENTS.map((d) => d.legacyFilename), { generatedAt: '2026-10-29' });
+  const payload = JSON.parse(renderJsonReport(DOCUMENTS, idMap, POLICY, { idMapFile: 'config/canonical-id-map.json' }));
+  assert.equal(payload.version, 1);
+  assert.equal(payload.generatedAt, '2026-10-29');
+  assert.equal(payload.summary.total, 2);
+  assert.equal(payload.documents.length, 2);
+  assert.deepEqual(payload.mapping, idMap.mapping);
+  assert.deepEqual(payload.missingMappings, []);
+});
+
+test('writeReport creates parent directories and only rewrites changed content', () => {
+  const root = mkdtempSync(join(tmpdir(), 'axst-report-'));
+  try {
+    assert.equal(writeReport(root, 'docs/nested/report.md', 'v1'), true);
+    assert.equal(existsSync(join(root, 'docs', 'nested', 'report.md')), true);
+    assert.equal(writeReport(root, 'docs/nested/report.md', 'v1'), false);
+    assert.equal(writeReport(root, 'docs/nested/report.md', 'v2'), true);
+    assert.equal(readFileSync(join(root, 'docs', 'nested', 'report.md'), 'utf8'), 'v2');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
