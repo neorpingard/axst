@@ -26,3 +26,28 @@ const FIXED_SOURCES = {
   exclude: ['README.md'],
 };
 
+function makePolicyFixture(sources = FIXED_SOURCES) {
+  const root = mkdtempSync(join(tmpdir(), 'axst-rules-'));
+  mkdirSync(join(root, 'config'), { recursive: true });
+  writeFileSync(join(root, 'config', 'content-sources.json'), JSON.stringify(sources, null, 2), 'utf8');
+  writeFileSync(
+    join(root, 'config', 'schema.json'),
+    JSON.stringify(
+      {
+        defs: {
+          canonicalIdPattern: '^axst-(legacy|doc)-[0-9]{4}$',
+          sha256Pattern: '^[0-9a-f]{64}$',
+          reviewStatuses: ['quarantined', 'pending', 'approved', 'rejected'],
+          riskLevels: ['none', 'low', 'medium', 'high'],
+          sourceKinds: ['legacy-archive', 'root-corpus'],
+          document: { required: ['canonicalId'], properties: { canonicalId: {} } },
+          idMap: { required: ['version', 'generatedAt', 'prefix', 'mapping'] },
+        },
+      },
+      null,
+      2,
+    ),
+    'utf8',
+  );
+  return { root, cleanup: () => rmSync(root, { recursive: true, force: true }) };
+}
