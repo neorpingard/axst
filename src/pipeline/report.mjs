@@ -26,3 +26,38 @@ function countBy(documents, field) {
 }
 
 /** Build the complete machine-readable audit payload. */
+export function buildAuditPayload(context, result) {
+  const { config, generatedAt } = context;
+  const { documents, uniqueRecords, dedupe, errors, scanned, exitCode } = result;
+  const summary = {
+    scanned: scanned.length,
+    parsed: uniqueRecords.length,
+    unique: documents.length,
+    exactDuplicates: dedupe.exactDuplicates.length,
+    nearDuplicates: dedupe.nearDuplicates.length,
+    errors: errors.length,
+    exitCode,
+    bytes: documents.reduce((sum, doc) => sum + doc.bytes, 0),
+    byRiskLevel: countBy(documents, 'riskLevel'),
+    byReviewStatus: countBy(documents, 'reviewStatus'),
+    bySourceKind: countBy(documents, 'sourceKind'),
+  };
+  return {
+    version: config.version,
+    generatedAt,
+    stages: config.stages,
+    archiveDir: config.sources.archiveDir,
+    summary,
+    documents,
+    duplicates: dedupe.groups,
+    exactDuplicates: dedupe.exactDuplicates,
+    nearDuplicates: dedupe.nearDuplicates,
+    errors,
+    exitCode,
+  };
+}
+
+/** Render the JSON audit report. */
+export function renderAuditJson(payload) {
+  return JSON.stringify(payload, null, 2) + '\n';
+}
