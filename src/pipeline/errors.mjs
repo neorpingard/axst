@@ -61,3 +61,10 @@ export function toAuditErrorRecord(error, stage, code, filename = null) {
     message: message || `${code} in stage ${stage}`,
   };
 }
+
+/** Wrap a stage-level failure as a fatal AuditError with context. */
+export function fatalError(stage, code, message, options = {}) {
+  return new AuditError(stage, code, message, options);
+}
+
+/** Normalize a user-supplied report/config file path inside root. */
