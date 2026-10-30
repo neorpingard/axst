@@ -41,3 +41,23 @@ export class AuditError extends Error {
     };
   }
 }
+
+/** Convert any thrown value into a deterministic structured error record. */
+export function toAuditErrorRecord(error, stage, code, filename = null) {
+  if (error instanceof AuditError) {
+    return {
+      stage: error.stage,
+      code: error.code,
+      filename: error.filename ?? filename,
+      message: error.message,
+      ...(error.cause === undefined ? {} : { cause: String(error.cause) }),
+    };
+  }
+  const message = error instanceof Error ? error.message : String(error);
+  return {
+    stage,
+    code,
+    filename,
+    message: message || `${code} in stage ${stage}`,
+  };
+}
