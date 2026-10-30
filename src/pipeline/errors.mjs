@@ -19,3 +19,25 @@ export const ERROR_CODES = Object.freeze({
   RISK_FAILED: 'RISK_FAILED',
   REPORT_FAILED: 'REPORT_FAILED',
 });
+
+/** Error thrown for fatal (non per-file) pipeline failures. */
+export class AuditError extends Error {
+  constructor(stage, code, message, options = {}) {
+    super(message);
+    this.name = 'AuditError';
+    this.stage = stage;
+    this.code = code;
+    this.filename = options.filename ?? null;
+    if (options.cause !== undefined) this.cause = options.cause;
+  }
+
+  toJSON() {
+    return {
+      stage: this.stage,
+      code: this.code,
+      filename: this.filename,
+      message: this.message,
+      ...(this.cause === undefined ? {} : { cause: String(this.cause) }),
+    };
+  }
+}
