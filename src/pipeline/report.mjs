@@ -68,3 +68,68 @@ export function renderAuditErrorsJson(errors, generatedAt) {
 }
 
 /** Render the Markdown audit report. */
+export function renderAuditMarkdown(payload) {
+  const { summary, generatedAt, stages, archiveDir, documents, duplicates, errors } = payload;
+  const lines = [
+    '# 统一审计流水线报告',
+    '',
+    `> 生成日期：${generatedAt} · 阶段：${stages.join(' → ')} · 归档目录：\`${archiveDir}\``,
+    '',
+    '## 汇总',
+    '',
+    '| 指标 | 数值 |',
+    '| --- | ---: |',
+    `| 扫描文件数 | ${summary.scanned} |`,
+    `| 解析成功数 | ${summary.parsed} |`,
+    `| 去重后唯一文档数 | ${summary.unique} |`,
+    `| 完全重复数（SHA-256） | ${summary.exactDuplicates} |`,
+    `| 标题近似重复数 | ${summary.nearDuplicates} |`,
+    `| 单文件错误数 | ${summary.errors} |`,
+    `| 内容总字节 | ${summary.bytes} |`,
+    `| 汇总退出码 | ${summary.exitCode} |`,
+    '',
+    '## 风险等级分布',
+    '',
+    '| 风险等级 | 文档数 |',
+    '| --- | ---: |',
+    ...Object.entries(summary.byRiskLevel).map(([level, count]) => `| ${level} | ${count} |`),
+    '',
+    '## 审核状态分布',
+    '',
+    '| 审核状态 | 文档数 |',
+    '| --- | ---: |',
+    ...Object.entries(summary.byReviewStatus).map(([status, count]) => `| ${status} | ${count} |`),
+    '',
+    '## 文档清单',
+    '',
+    '| 相对路径 | 来源类型 | 风险等级 | 审核状态 | SHA-256（前 16 位） |',
+    '| --- | --- | --- | --- | --- |',
+    ...documents.map(
+      (doc) =>
+        `| \`${doc.archivePath}\` | ${doc.sourceKind} | ${doc.riskLevel} | ${doc.reviewStatus} | \`${doc.sha256.slice(0, 16)}…\` |`,
+    ),
+    '',
+    '## 重复组',
+    '',
+  ];
+  if (duplicates.length === 0) {
+    lines.push('无重复文档。', '');
+  } else {
+    lines.push('| 类型 | 重复文件 | 保留文件 |', '| --- | --- | --- |');
+    for (const group of duplicates) {
+      lines.push(`| ${group.kind} | \`${group.archivePath}\` | \`${group.canonicalPath}\` |`);
+    }
+    lines.push('');
+  }
+  lines.push('## 单文件错误', '');
+  if (errors.length === 0) {
+    lines.push('无单文件错误。', '');
+  } else {
+    lines.push('| 阶段 | 错误码 | 文件 | 原因 |', '| --- | --- | --- | --- |');
+    for (const error of errors) {
+      lines.push(`| ${error.stage} | ${error.code} | \`${error.filename ?? '-'}\` | ${error.message.replace(/\|/g, '\\|')} |`);
+    }
+    lines.push('');
+  }
+  return lines.join('\n');
+}
