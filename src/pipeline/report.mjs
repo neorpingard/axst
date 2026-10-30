@@ -61,3 +61,10 @@ export function buildAuditPayload(context, result) {
 export function renderAuditJson(payload) {
   return JSON.stringify(payload, null, 2) + '\n';
 }
+
+/** Render the structured error log as JSON. */
+export function renderAuditErrorsJson(errors, generatedAt) {
+  return JSON.stringify({ version: 1, generatedAt, count: errors.length, errors }, null, 2) + '\n';
+}
+
+/** Render the Markdown audit report. */
