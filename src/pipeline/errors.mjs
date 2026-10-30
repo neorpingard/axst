@@ -68,3 +68,14 @@ export function fatalError(stage, code, message, options = {}) {
 }
 
 /** Normalize a user-supplied report/config file path inside root. */
+export function safeResolve(root, relativePath, label = 'path') {
+  if (typeof relativePath !== 'string' || !relativePath.trim()) {
+    throw fatalError('report', ERROR_CODES.INVALID_CONFIG, `${label} must be a non-empty string`);
+  }
+  const base = resolve(root);
+  const target = resolve(base, relativePath);
+  if (target !== base && !target.startsWith(base + sep)) {
+    throw fatalError('report', ERROR_CODES.INVALID_CONFIG, `${label} escapes project root: ${relativePath}`);
+  }
+  return target;
+}
