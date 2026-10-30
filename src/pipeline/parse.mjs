@@ -13,3 +13,57 @@ export function decodeUtf8Strict(buffer) {
   const decoder = new TextDecoder('utf-8', { fatal: true });
   return decoder.decode(buffer);
 }
+
+/** Parse a single scanned descriptor into a content record. */
+export function parseFile(context, descriptor) {
+  const { root, config } = context;
+  const { filename, archivePath, absolutePath, scope } = descriptor;
+  const maxBytes = config.parse.maxBytes;
+  try {
+    let size;
+    try {
+      size = statSync(absolutePath).size;
+    } catch (error) {
+      throw toAuditErrorRecord(error, 'parse', ERROR_CODES.READ_FAILED, archivePath);
+    }
+    if (size > maxBytes) {
+      throw {
+        stage: 'parse',
+        code: ERROR_CODES.FILE_TOO_LARGE,
+        filename: archivePath,
+        message: `File exceeds maxBytes (${size} > ${maxBytes}): ${archivePath}`,
+      };
+    }
+    const raw = readFileSync(absolutePath);
+    let content;
+    try {
+      content = decodeUtf8Strict(raw);
+    } catch (error) {
+      if (config.parse.rejectInvalidUtf8) {
+        throw {
+          stage: 'parse',
+          code: ERROR_CODES.INVALID_UTF8,
+          filename: archivePath,
+          message: `Invalid UTF-8 content: ${archivePath}`,
+          cause: error.message,
+        };
+      }
+      content = raw.toString('utf8');
+    }
+    return {
+      filename,
+      archivePath,
+      absolutePath,
+      scope,
+      bytes: raw.byteLength,
+      sha256: createHash('sha256').update(raw).digest('hex'),
+      content,
+      title: filename.replace(/\.md$/i, ''),
+    };
+  } catch (error) {
+    return {
+      record: null,
+      error: toAuditErrorRecord(error, 'parse', ERROR_CODES.PARSE_FAILED, archivePath),
+    };
+  }
+}
