@@ -67,3 +67,15 @@ export function parseFile(context, descriptor) {
     };
   }
 }
+
+/** Parse a batch of descriptors, collecting structured errors per file. */
+export function parseBatch(context, descriptors) {
+  const records = [];
+  const errors = [];
+  for (const descriptor of descriptors) {
+    const outcome = parseFile(context, descriptor);
+    if (outcome.error) errors.push(outcome.error);
+    else records.push(outcome);
+  }
+  return { records, errors };
+}
