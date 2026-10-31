@@ -133,3 +133,25 @@ export function renderAuditMarkdown(payload) {
   }
   return lines.join('\n');
 }
+
+/** Write all three audit artifacts and return which files changed. */
+export function writeAuditReports(context, result) {
+  const { root, config, generatedAt, dryRun } = context;
+  const reports = config.reports;
+  const payload = buildAuditPayload(context, result);
+  const json = renderAuditJson(payload);
+  const markdown = renderAuditMarkdown(payload);
+  const errorJson = renderAuditErrorsJson(result.errors, generatedAt);
+  const written = { json: false, markdown: false, errors: false };
+  if (!dryRun) {
+    try {
+      written.json = writeIfChanged(root, reports.json, json);
+      written.markdown = writeIfChanged(root, reports.markdown, markdown);
+      written.errors = writeIfChanged(root, reports.errors, errorJson);
+    } catch (error) {
+      result.errors.push(toAuditErrorRecord(error, 'report', ERROR_CODES.REPORT_FAILED));
+      throw error;
+    }
+  }
+  return { payload, json, markdown, errorJson, written };
+}
