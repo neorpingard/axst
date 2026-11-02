@@ -50,3 +50,39 @@ export function scanDirectory(root, dir, config, errors = [], scope = 'archive')
   }
   return found.sort((a, b) => a.archivePath.localeCompare(b.archivePath, 'zh-CN'));
 }
+
+/**
+ * Scan the configured archive and root Markdown files (if enabled), emitting
+ * one deterministic, deduplicated list of file descriptors.
+ */
+export function scanMarkdownFiles(context) {
+  const { root, config, policy } = context;
+  const errors = [];
+  const results = [];
+  const seenPaths = new Set();
+  const archiveDir = config.sources.archiveDir;
+
+  const pushAll = (items) => {
+    for (const item of items) {
+      if (seenPaths.has(item.archivePath)) continue;
+      seenPaths.add(item.archivePath);
+      results.push(item);
+    }
+  };
+
+  pushAll(scanDirectory(root, archiveDir, { ...config, policy }, errors, 'archive'));
+  if (config.sources.scanRootMarkdown) {
+    pushAll(scanDirectory(root, '.', { ...config, policy }, errors, 'root'));
+  }
+  // Match legacy-filename validation for archive assets while allowing safe
+  // root-level Markdown files as well.
+  const accepted = results.filter((item) => {
+    if (item.scope === 'archive') return true;
+    return !item.archivePath.includes('/') && item.filename.toLowerCase().endsWith('.md');
+  });
+  return {
+    files: accepted.sort((a, b) => a.archivePath.localeCompare(b.archivePath, 'zh-CN')),
+    errors,
+    archiveDir: posix.normalize(archiveDir.split(sep).join('/')),
+  };
+}
