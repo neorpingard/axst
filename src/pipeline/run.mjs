@@ -20,3 +20,39 @@ export function computeExitCode(config, errors) {
 }
 
 /** Run the full audit pipeline for one loaded context. */
+export function runAudit(context) {
+  const errors = [];
+  const scan = scanMarkdownFiles(context);
+  errors.push(...scan.errors);
+
+  const parsed = parseBatch(context, scan.files);
+  errors.push(...parsed.errors);
+
+  const dedupe = dedupeRecords(context, parsed.records);
+  errors.push(...dedupe.errors);
+
+  const classified = classifyBatch(context, dedupe.records);
+  errors.push(...classified.errors);
+
+  const exitCode = computeExitCode(context.config, errors);
+  const result = {
+    scanned: scan.files,
+    parsedRecords: parsed.records,
+    documents: classified.documents,
+    dedupe,
+    errors,
+    exitCode,
+    written: { json: false, markdown: false, errors: false },
+  };
+  try {
+    const reports = writeAuditReports(context, result);
+    result.payload = reports.payload;
+    result.reports = { json: reports.json, markdown: reports.markdown, errors: reports.errorJson };
+    result.written = reports.written;
+  } catch (error) {
+    throw fatalError('report', ERROR_CODES.REPORT_FAILED, `Failed to write audit reports: ${error.message}`, {
+      cause: error,
+    });
+  }
+  return result;
+}
