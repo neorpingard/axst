@@ -12,3 +12,11 @@ import { parseBatch } from './parse.mjs';
 import { dedupeRecords } from './dedupe.mjs';
 import { classifyBatch } from './risk.mjs';
 import { writeAuditReports } from './report.mjs';
+
+/** Compute the batch exit code from the configured exit-code table. */
+export function computeExitCode(config, errors) {
+  if (errors.length > 0) return config.exitCodes.fileErrors;
+  return config.exitCodes.success;
+}
+
+/** Run the full audit pipeline for one loaded context. */
