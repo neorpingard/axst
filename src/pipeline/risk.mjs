@@ -42,3 +42,17 @@ export function classifyRecord(context, record) {
     titleSignature: record.titleSignature,
   };
 }
+
+/** Classify a batch of unique parsed records; continue on single-file failures. */
+export function classifyBatch(context, records) {
+  const documents = [];
+  const errors = [];
+  for (const record of records) {
+    try {
+      documents.push(classifyRecord(context, record));
+    } catch (error) {
+      errors.push(toAuditErrorRecord(error, 'risk', ERROR_CODES.RISK_FAILED, record.archivePath));
+    }
+  }
+  return { documents, errors };
+}
