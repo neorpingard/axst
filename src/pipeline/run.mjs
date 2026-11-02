@@ -56,3 +56,17 @@ export function runAudit(context) {
   }
   return result;
 }
+
+/** Run the pipeline and return a fatal structured error record if it throws. */
+export function runAuditSafely(context) {
+  try {
+    return { result: runAudit(context), fatal: null };
+  } catch (error) {
+    return {
+      result: null,
+      fatal: error instanceof Error && error.stage
+        ? { stage: error.stage, code: error.code, filename: error.filename ?? null, message: error.message }
+        : { stage: 'scan', code: ERROR_CODES.INVALID_CONFIG, filename: null, message: error.message },
+    };
+  }
+}
