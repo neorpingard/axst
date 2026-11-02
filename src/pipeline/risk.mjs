@@ -8,3 +8,37 @@ import { classifyRisk, deriveReviewStatus, isValidLegacyFilename, parseLegacyFil
 import { ERROR_CODES, toAuditErrorRecord } from './errors.mjs';
 
 /** Classify one parsed record and return a schema-valid document record. */
+export function classifyRecord(context, record) {
+  const { policy } = context;
+  const { filename, archivePath, content, bytes, sha256 } = record;
+  const isArchive = record.scope === 'archive';
+  const safeFilename = isArchive && isValidLegacyFilename(filename) ? filename : null;
+  const risk = safeFilename
+    ? classifyRisk(filename, content, policy)
+    : classifyRisk(filename, content, {
+        ...policy,
+        riskTerms: policy.riskTerms,
+        highRiskTerms: policy.highRiskTerms,
+      });
+  const { publisher } = safeFilename
+    ? parseLegacyFilename(filename)
+    : { publisher: 'unknown' };
+  const sourcePath = safeFilename ? resolveArchivePath(filename, policy) : archivePath;
+  return {
+    canonicalId: null,
+    title: risk.title,
+    source: sourcePath,
+    sourceKind: isArchive ? 'legacy-archive' : 'root-corpus',
+    publisher,
+    legacyFilename: filename,
+    archivePath: sourcePath,
+    reviewStatus: deriveReviewStatus(risk.riskLevel, policy),
+    riskLevel: risk.riskLevel,
+    bytes,
+    sha256,
+    riskHits: risk.riskHits,
+    highRiskHits: risk.highRiskHits,
+    titleHighRiskHits: risk.titleHighRiskHits,
+    titleSignature: record.titleSignature,
+  };
+}
