@@ -42,3 +42,22 @@ export function parseArgs(argv) {
   }
   return options;
 }
+
+/** Human-readable CLI help text. */
+export function helpText() {
+  return [
+    'Usage: node src/cli/audit.mjs [options]',
+    '',
+    'Options:',
+    '  --root <dir>          Project root (defaults to repository root)',
+    '  --config <file>       Pipeline config (default: config/pipeline.json)',
+    '  --dry-run             Run scan/parse/dedupe/risk/report without writing files',
+    '  --generated-at <date> Override report generation date',
+    '  --stage <name>        Validate a single stage name',
+    '  -h, --help            Show this help',
+    '',
+    'Stages: scan -> parse -> dedupe -> risk -> report',
+    'Exit codes: 0 success, 2 per-file errors, 1 fatal error',
+    '',
+  ].join('\n');
+}
