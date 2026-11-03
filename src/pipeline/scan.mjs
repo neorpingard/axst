@@ -86,3 +86,14 @@ export function scanMarkdownFiles(context) {
     archiveDir: posix.normalize(archiveDir.split(sep).join('/')),
   };
 }
+
+/** Reject an explicit file list that escapes the project root. */
+export function assertFilesWithinRoot(root, files) {
+  const base = resolve(root);
+  for (const file of files) {
+    const abs = resolve(base, file);
+    if (abs !== base && !abs.startsWith(base + sep)) {
+      throw fatalError('scan', ERROR_CODES.SCAN_FAILED, `File escapes project root: ${file}`);
+    }
+  }
+}
