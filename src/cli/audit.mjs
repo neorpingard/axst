@@ -17,3 +17,14 @@ import { fileURLToPath } from 'node:url';
 import { loadPipeline } from '../pipeline/config.mjs';
 import { runAuditSafely } from '../pipeline/run.mjs';
 import { helpText, parseArgs } from './args.mjs';
+
+/** Format the console summary for an audit run. */
+export function formatSummary(result, context) {
+  const { summary } = result.payload;
+  const tag = context.dryRun ? 'dry-run' : 'audit';
+  return (
+    `[${tag}] scanned=${summary.scanned} unique=${summary.unique} ` +
+    `exactDuplicates=${summary.exactDuplicates} nearDuplicates=${summary.nearDuplicates} ` +
+    `errors=${summary.errors} exitCode=${result.exitCode}`
+  );
+}
