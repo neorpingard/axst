@@ -50,6 +50,23 @@
     "点击注册",
     "点击开户"
   ],
+  "mediumRiskTerms": [
+    "倍投",
+    "导师",
+    "上岸",
+    "快3",
+    "快三",
+    "大小单双",
+    "大小双单",
+    "彩票",
+    "赔率",
+    "返利",
+    "注册送",
+    "代理",
+    "计划群",
+    "极速赛车",
+    "分分彩"
+  ],
   "quarantine": {
     "enabled": true,
     "policy": "任何根目录 Markdown 文件命中 riskTerms 或 highRiskTerms 即视为历史营销语料，移入 archiveDir 隔离，不作为可发布内容。",
