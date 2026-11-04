@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "generatedAt": "2026-11-12",
+  "description": "边界校验与高风险营销内容拦截规则；规则 ID 用于结构化错误、打标与审批门禁。",
+  "limits": {
+    "rule": {
+      "id": "VAL-ENCODING",
+      "maxBytes": 2097152,
+      "minBytes": 1,
+      "maxTitleLength": 160,
+      "minTitleLength": 1,
+      "maxFrontMatterBytes": 65536,
+      "maxFrontMatterKeys": 64,
+      "allowedFrontMatterKeys": ["title", "date", "publisher", "source", "category", "status", "tags", "description"],
+      "requiredFrontMatterKeys": []
+    },
+    "fieldPaths": {
+      "encoding": "content",
+      "size": "bytes",
+      "titleLength": "title",
+      "frontMatter": "frontMatter",
+      "path": "archivePath",
+      "filename": "legacyFilename",
+      "canonicalId": "canonicalId"
+    }
+  },
+  "boundaryRules": [
+    {
+      "id": "VAL-ENCODING",
+      "stage": "parse",
+      "fieldPath": "content",
+      "severity": "error",
+      "description": "文件必须为合法 UTF-8 编码，且不得包含 NUL 字节或非法 Unicode 控制字符。",
+      "remediation": "将文件转存为 UTF-8（无 BOM）并移除不可见控制字符后重新提交。"
+    },
+    {
+      "id": "VAL-FILE-SIZE",
+      "stage": "parse",
+      "fieldPath": "bytes",
+      "severity": "error",
+      "minBytes": 1,
+      "maxBytes": 2097152,
+      "description": "文件大小必须位于 1 字节至 2097152 字节（2 MiB）之间。",
+      "remediation": "缩小文件体积或拆分内容至多个合规 Markdown 文件后重新提交。"
+    },
+    {
+      "id": "VAL-TITLE-LENGTH",
+      "stage": "validate",
+      "fieldPath": "title",
+      "severity": "error",
+      "minLength": 1,
+      "maxLength": 160,
+      "description": "标题长度须在 1 至 160 个字符之间（按 Unicode 码点计）。",
+      "remediation": "调整文件名或 front matter 中的 title，使其不含空白且不超过 160 个字符。"
+    },
+    {
+      "id": "VAL-FRONT-MATTER",
+      "stage": "validate",
+      "fieldPath": "frontMatter",
+      "severity": "error",
+      "description": "YAML front matter 必须以 --- 成对包裹，键名合法且不重复，值不得含 NUL 或非标量结构，体积不超过 65536 字节。",
+      "remediation": "修复 front matter 分隔符、删除重复或未知键，并确保为合法键值对后重试。"
+    },
+    {
+      "id": "VAL-SCHEMA",
+      "stage": "validate",
+      "fieldPath": "document",
+      "severity": "error",
+      "description": "文档字段必须符合 config/schema.json 定义的类型、枚举和格式约束。",
+      "remediation": "对照 config/schema.json 修正文档字段类型、枚举值与 sha256/canonicalId 格式。"
+    },
+    {
+      "id": "VAL-PATH-TRAVERSAL",
+      "stage": "scan",
+      "fieldPath": "archivePath",
+      "severity": "error",
+      "description": "文件名不得包含路径分隔符、盘符、.. 或空字节，且解析后必须位于归档目录内。",
+      "remediation": "将文件重命名为纯 .md 基名并放置于 archive/legacy-markdown 目录内，禁止使用相对路径穿越。"
+    },
+    {
+      "id": "VAL-DUPLICATE-ID",
+      "stage": "dedupe",
+      "fieldPath": "canonicalId",
+      "severity": "error",
+      "description": "同一批次内 canonicalId 必须唯一，且不得与已有 ID 映射冲突。",
+      "remediation": "为每个文件分配唯一 canonicalId，或复用该文件历史映射而非占用其他文件 ID。"
+    }
+  ],
+  "riskPatterns": [
+    {
+      "id": "RISK-GAMBLING-BET",
+      "category": "gambling-betting",
+      "severity": "high",
+      "fieldPaths": ["title", "content"],
+      "patterns": ["博彩", "投注", "赌博", "买彩票", "购彩", "赔率", "倍投", "大小单双", "大小双单", "快3", "快三", "分分彩", "极速赛车", "极速快3", "幸运快3", "1分快3", "3分快3", "5分快3", "大小单双", "彩票大厅", "线上买彩票"],
+      "remediation": "删除博彩、投注平台与玩法推广内容；涉及合规科普时须移除所有投注引导与平台名称。"
+    },
+    {
+      "id": "RISK-INVITE-CODE",
+      "category": "invite-code",
+      "severity": "high",
+      "fieldPaths": ["title", "content"],
+      "patterns": ["邀请码", "推荐码", "注册码", "开户链接", "点击注册", "点击开户", "点击注册即可", "网址复制浏览器打开", "hf336", "95hf", "96hf"],
+      "remediation": "删除邀请码、开户注册链接与推广域名，并撤销对应的渠道引流文案。"
+    },
+    {
+      "id": "RISK-GUARANTEED-WIN",
+      "category": "guaranteed-win",
+      "severity": "high",
+      "fieldPaths": ["title", "content"],
+      "patterns": ["必中", "包赚", "包赔", "稳赚", "稳赢", "精准100%", "胜率98%", "两期必中", "2期必中", "包赚包赔", "稳赚技巧", "不会输", "稳赢公式", "最准的方法", "100%"],
+      "remediation": "删除必中、包赔、稳赚等收益承诺及虚假胜率宣传，不得暗示确定性获利。"
+    },
+    {
+      "id": "RISK-MENTOR-PROFIT",
+      "category": "mentor-profit",
+      "severity": "high",
+      "fieldPaths": ["title", "content"],
+      "patterns": ["导师带赚", "带赚", "导师计划", "金牌导师", "一对一导师", "老师带", "带人回血", "导师回血", "包赔计划", "助赢计划", "老师会一对一", "导师一对一"],
+      "remediation": "删除导师带赚、一对一指导与回本计划等组织化引流内容。"
+    },
+    {
+      "id": "RISK-RECOVERY",
+      "category": "recovery",
+      "severity": "high",
+      "fieldPaths": ["title", "content"],
+      "patterns": ["回血", "回本计划", "上岸", "翻盘", "翻身", "包赔", "新人包赔", "轻松上岸", "返利", "返佣", "首存"],
+      "remediation": "删除回血、上岸、翻盘及充值返利话术，避免诱导追加投注。"
+    },
+    {
+      "id": "RISK-PROMOTIONAL-CHANNEL",
+      "category": "promotional-channel",
+      "severity": "medium",
+      "fieldPaths": ["title", "content"],
+      "patterns": ["计划群", "聊天室", "微信群", "qq群", "QQ", "代理", "首存即送", "存款3送", "代理返佣", "全网最高赔率", "信誉平台"],
+      "remediation": "移除社群导流、代理招募与存款优惠信息；保留纯资讯内容。"
+    }
+  ],
+  "approvalGate": {
+    "blockedCategories": ["gambling-betting", "invite-code", "guaranteed-win", "mentor-profit", "recovery"],
+    "blockedStatuses": ["quarantined", "rejected"],
+    "highRiskStatus": "quarantined",
+    "mediumRiskStatus": "pending",
+    "cleanStatus": "approved",
+    "policy": "命中任一 high 级风险规则的文档必须打标并隔离，禁止进入 approved 集合；medium 级需人工复核。"
+  }
+}
