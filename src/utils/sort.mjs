@@ -6,3 +6,16 @@
  */
 
 /** Compare two strings using zh-CN collation with a deterministic tiebreaker. */
+export function compareNames(a, b) {
+  const left = String(a ?? '');
+  const right = String(b ?? '');
+  const byLocale = left.localeCompare(right, 'zh-CN');
+  if (byLocale !== 0) return byLocale;
+  if (left === right) return 0;
+  return left < right ? -1 : 1;
+}
+
+/** Return a new array of strings sorted by canonical filename order. */
+export function sortNames(values) {
+  return [...values].sort(compareNames);
+}
