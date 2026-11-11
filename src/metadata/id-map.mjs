@@ -7,6 +7,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { isValidCanonicalId, isValidLegacyFilename } from '../rules/policy.mjs';
+import { sortNames } from '../utils/sort.mjs';
 
 export const ID_MAP_FILE = 'config/canonical-id-map.json';
 export const DEFAULT_PREFIX = 'axst-legacy-';
