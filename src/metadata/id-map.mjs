@@ -70,7 +70,7 @@ export function createIdMap(filenames, options = {}) {
   if (typeof generatedAt !== 'string' || !generatedAt.trim()) {
     throw new Error('generatedAt must be a non-empty string');
   }
-  const sorted = [...new Set(filenames)].sort((a, b) => a.localeCompare(b, 'zh-CN'));
+  const sorted = sortNames(new Set(filenames));
   for (const filename of sorted) {
     if (!isValidLegacyFilename(filename)) {
       throw new Error(`Invalid legacy filename: ${String(filename)}`);
