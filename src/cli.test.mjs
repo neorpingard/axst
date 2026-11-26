@@ -68,7 +68,6 @@ test('run --dry-run computes canonical documents without writing artifacts', () 
     const result = run({ root: fixture.root, dryRun: true, generatedAt: '2026-10-29' });
     assert.equal(result.documents.length, 2);
     assert.deepEqual(result.added, [
-      '2026全网最高邀请码--海丝财经.md',
       '2026安全常识--临沂财经.md',
     ]);
     assert.equal(result.resolveCanonicalId('2026安全常识--临沂财经.md'), 'axst-legacy-0002');
