@@ -71,9 +71,9 @@ test('run --dry-run computes canonical documents without writing artifacts', () 
       '2026安全常识--临沂财经.md',
       '2026全网最高邀请码--海丝财经.md',
     ]);
-    assert.equal(result.resolveCanonicalId('2026安全常识--临沂财经.md'), 'axst-legacy-0002');
-    assert.equal(result.resolveLegacyFilename('axst-legacy-0001'), '2026全网最高邀请码--海丝财经.md');
-    assert.equal(result.findDocument('axst-legacy-0001').reviewStatus, 'quarantined');
+    assert.equal(result.resolveCanonicalId('2026安全常识--临沂财经.md'), 'axst-legacy-0001');
+    assert.equal(result.resolveLegacyFilename('axst-legacy-0002'), '2026全网最高邀请码--海丝财经.md');
+    assert.equal(result.findDocument('axst-legacy-0002').reviewStatus, 'quarantined');
     assert.equal(existsSync(join(fixture.root, 'config', 'canonical-id-map.json')), false);
     assert.equal(existsSync(join(fixture.root, 'docs', 'canonical-documents.md')), false);
   } finally {
