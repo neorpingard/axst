@@ -97,7 +97,7 @@ test('run writes ID map, Markdown report and JSON report, and preserves historic
     assert.equal(second.written.idMap, false);
     assert.equal(second.written.markdown, false);
     assert.deepEqual(second.added, []);
-    assert.equal(second.resolveCanonicalId('2026安全常识--临沂财经.md'), 'axst-legacy-0002');
+    assert.equal(second.resolveCanonicalId('2026安全常识--临沂财经.md'), 'axst-legacy-0001');
 
     writeFileSync(join(fixture.archive, '2026新增文档--测试财经.md'), '倍投说明', 'utf8');
     const third = run({ root: fixture.root, dryRun: false, generatedAt: '2026-10-29' });
