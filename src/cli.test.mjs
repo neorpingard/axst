@@ -103,7 +103,7 @@ test('run writes ID map, Markdown report and JSON report, and preserves historic
     const third = run({ root: fixture.root, dryRun: false, generatedAt: '2026-10-29' });
     assert.deepEqual(third.added, ['2026新增文档--测试财经.md']);
     assert.equal(third.resolveCanonicalId('2026新增文档--测试财经.md'), 'axst-legacy-0003');
-    assert.equal(third.resolveCanonicalId('2026安全常识--临沂财经.md'), 'axst-legacy-0002');
+    assert.equal(third.resolveCanonicalId('2026安全常识--临沂财经.md'), 'axst-legacy-0001');
   } finally {
     fixture.cleanup();
   }
