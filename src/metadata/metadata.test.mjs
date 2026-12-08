@@ -112,12 +112,13 @@ test('buildDocumentIndex binds canonical ID, source, status, risk level and arch
     const idMap = createIdMap(files, { generatedAt: '2026-10-29' });
     const documents = buildDocumentIndex(fixture.policy, idMap, files);
     assert.equal(documents.length, 3);
-    assert.equal(documents[0].canonicalId, 'axst-legacy-0001');
-    assert.equal(documents[0].sourceKind, 'legacy-archive');
-    assert.equal(documents[0].publisher, '测试财经');
-    assert.equal(documents[0].reviewStatus, 'pending');
-    assert.equal(documents[0].riskLevel, 'medium');
-    assert.match(documents[0].sha256, /^[0-9a-f]{64}$/);
+    const medium = documents.find((d) => d.legacyFilename.includes('倍投'));
+    assert.equal(medium.canonicalId, 'axst-legacy-0003');
+    assert.equal(medium.sourceKind, 'legacy-archive');
+    assert.equal(medium.publisher, '测试财经');
+    assert.equal(medium.reviewStatus, 'pending');
+    assert.equal(medium.riskLevel, 'medium');
+    assert.match(medium.sha256, /^[0-9a-f]{64}$/);
 
     const high = documents.find((d) => d.legacyFilename.includes('邀请码'));
     assert.equal(high.riskLevel, 'high');
