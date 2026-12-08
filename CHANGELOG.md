@@ -21,3 +21,17 @@
 3. **退出码语义分层**：`0` 表示无单文件错误，`2` 表示批次完成但存在单文件错误（详见 `reports/audit-errors.json`），`1` 表示配置错误或致命运行时错误。把非零退出码一律视为「流水线崩溃」的调用方需区分 `2` 与 `1`。
 4. **边界校验收紧**：UTF-8（无 BOM、无 NUL/非法控制字符）、1 B–2 MiB 文件大小、1–160 码点标题、front matter 合法性与路径穿越检查成为强制门禁；违规文件记录为结构化单文件错误而非被静默跳过。
 
+### 兼容策略（Migration）
+
+- **入口与路径不变**：`node src/cli/audit.mjs`、`node src/cli.mjs`、`node scripts/inventory-content/inventory.mjs` 的调用方式与既有 CLI 参数语义保持不变；`reports/audit-report.json`、`reports/audit-report.md`、`reports/audit-errors.json`、`docs/canonical-documents.md`、`config/canonical-documents.json` 的输出路径不变。
+- **历史引用继续有效**：`docs/content-inventory.md` 与 `config/content-baseline.json` 仍以原始文件名为键，`config/canonical-id-map.json` 中的历史 ID 永不改写；`docs/canonical-documents.md` 提供「历史引用追踪」用于从原始文件名反查规范 ID。
+- **增量升级**：从旧版本迁移时，先运行 `node scripts/inventory-content/inventory.mjs --dry-run` 预览隔离清单，再运行 `node src/cli/audit.mjs --dry-run` 与 `node src/cli.mjs --dry-run` 验证无破坏性写入；确认后执行正式命令并按 `reports/audit-errors.json` 修复单文件错误。
+- **不自动回迁**：本版本不对已隔离语料执行自动恢复；`--restore` 仅用于受控复核，复核后必须重新隔离并刷新盘点基线与清单。详见 `CONTRIBUTING.md`。
+
+## [0.3.0] - 2026-11-12 — 边界校验、风险门禁与结构化错误
+
+- 新增 `config/risk-rules.json`：边界校验规则（`VAL-*`）、六类风险模式（`RISK-*`）与审批门禁（`approvalGate`）。
+- 完善 `src/pipeline/errors.mjs` 结构化错误模型及阶段化退出码（`0` / `2` / `1`），单文件失败不中断批次。
+- 完善 `src/rules/policy.mjs` 的风险分级与审核状态推导，补充 `config/content-sources.json` 的高风险词项与隔离策略。
+- 补充规则、风险与报告相关单元测试。
+
