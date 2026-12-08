@@ -35,3 +35,14 @@
 - 完善 `src/rules/policy.mjs` 的风险分级与审核状态推导，补充 `config/content-sources.json` 的高风险词项与隔离策略。
 - 补充规则、风险与报告相关单元测试。
 
+## [0.2.0] - 2026-11-04 — 规范文档模型与稳定 ID 映射
+
+- 新增 `config/schema.json` 规范文档模型、ID 映射结构与审计错误结构。
+- 新增 `src/cli.mjs` 与 `src/metadata/`、`src/reporting/` 分层：生成 `docs/canonical-documents.md` 与 `config/canonical-documents.json`，按 `zh-CN` 排序追加规范 ID，保证历史映射幂等。
+- 保留历史报告中的原始文件名，提供规范 ID 与原始文件名双向查询。
+
+## [0.1.0] - 2026-11-04 — 内容盘点与审计流水线基础
+
+- 新增 `scripts/inventory-content/inventory.mjs`：根目录 Markdown 盘点、SHA-256 基线、重复哈希与近似标题检测、命中风险词文件隔离，以及 `--restore` 恢复与 `--dry-run` 预演。
+- 新增 `src/cli/audit.mjs` 与 `src/pipeline/` 五阶段流水线（scan → parse → dedupe → risk → report），产出 `reports/` 下三份审计文件。
+- 新增 `config/pipeline.json` 与 `config/content-sources.json`。
