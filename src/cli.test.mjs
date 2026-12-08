@@ -114,7 +114,8 @@ test('syncIdMap rejects tampered ID maps', () => {
   try {
     const policy = loadPolicy(fixture.root);
     const { idMap } = syncIdMap(policy, ['a.md'], { generatedAt: '2026-10-29' });
-    idMap.mapping['a.md'] = 'invalid-id';
+    const tampered = { ...idMap, mapping: { ...idMap.mapping, 'a.md': 'invalid-id' } };
+    writeFileSync(join(fixture.root, 'config', 'canonical-id-map.json'), JSON.stringify(tampered), 'utf8');
     assert.throws(() => syncIdMap(policy, ['a.md'], { generatedAt: '2026-10-29' }), /Invalid canonical ID/);
   } finally {
     fixture.cleanup();
