@@ -90,3 +90,19 @@ node scripts/inventory-content/inventory.mjs --dry-run
 
 > **注意**：恢复高危营销语料到根目录会立即违反准入规则；恢复只应服务于审计复核或迁移验证，复核完成后必须重新隔离，且不得将恢复后的文件提交到可发布路径。
 
+## 5. 代码与规则变更要求
+
+- 分层保持清晰：`src/pipeline/` 仅负责审计阶段，`src/rules/` 负责规则与 schema 校验，`src/metadata/` 负责规范 ID 与文档索引，`src/reporting/` 负责报告渲染。
+- 新增边界校验或风险规则时，须同步更新 `config/risk-rules.json`（或 `config/content-sources.json`）、对应单元测试与 `README.md` / `docs/workflows.md` 的 usage 说明。
+- 破坏性变更（规则收紧、退出码变化、报告字段改名）必须在 `CHANGELOG.md` 中记录，并在 `docs/decision-log.md` 补充决策背景与迁移路径。
+
+## 6. 文档更新清单
+
+提交涉及流程或规则变更时，请按影响范围更新：
+
+| 变更类型 | 需同步更新 |
+| --- | --- |
+| 新增 CLI 参数或报告字段 | `README.md`、`docs/workflows.md`、相关测试 |
+| 风险词项 / 审批门禁调整 | `CONTRIBUTING.md`、`README.md`、`config/risk-rules.json`、相关测试 |
+| 隔离或恢复流程变更 | `docs/workflows.md`、`CONTRIBUTING.md` |
+| 架构或迁移策略调整 | `docs/decision-log.md`、`CHANGELOG.md` |
