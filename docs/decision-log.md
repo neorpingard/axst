@@ -42,3 +42,18 @@
 - **决策**：`config/risk-rules.json` 的 `approvalGate` 将 `gambling-betting`、`invite-code`、`guaranteed-win`、`mentor-profit`、`recovery` 五类 `high` 级规则设为硬阻断，命中即 `quarantined`；`promotional-channel` 等 `medium` 级规则设为 `pending` 需人工复核；仅无命中方可 `approved`。`rejected` 与 `quarantined` 为永久阻断状态。
 - **后果**：高风险营销语料不可能通过自动化进入 `approved` 集合；合规科普如需引用必须脱敏，且不得保留推广词项、域名或邀请码。
 
+## ADR-006：统一审计入口与规范目录入口并存
+
+- **日期**：2026-12-12
+- **状态**：已采纳
+- **背景**：仓库同时存在统一审计流水线（`src/cli/audit.mjs`）与规范文档目录生成器（`src/cli.mjs`），两者用途不同且历史调用方式已被脚本与测试引用。
+- **决策**：保留两个入口：`src/cli/audit.mjs` 负责 `reports/` 三份审计产物，`src/cli.mjs` 负责 `docs/canonical-documents.md`、`config/canonical-documents.json` 与 ID 映射；两者共享 `config/schema.json`、`config/content-sources.json` 与 `src/rules/policy.mjs`。统一文档说明见 `README.md` 与 `docs/workflows.md`。
+- **兼容策略**：不删除或重命名既有入口与报告路径，不变更既有 CLI 参数语义；新增 `docs/workflows.md`、`docs/decision-log.md` 与 `CONTRIBUTING.md` 以纯增量方式补齐流程与治理文档。
+
+## ADR-007：本阶段文档体系与破坏性变更沟通
+
+- **日期**：2026-12-12
+- **状态**：已采纳
+- **背景**：规则门禁与目录结构趋于稳定，需要将准入标准、审核流程与兼容边界固化为可执行的文档，避免贡献者误将归档营销语料提交到根目录。
+- **决策**：补齐 `README.md` 的安装、快速开始、审计输出解读与内容准入章节；新增 `CONTRIBUTING.md`（审核流程、高风险术语拒绝清单、归档恢复流程）、`docs/workflows.md`（命令手册）与本决策记录；在 `CHANGELOG.md` 中明确本阶段破坏性变更与兼容策略。
+- **兼容策略**：配置字段、退出码与报告路径保持不变；对已被隔离的历史语料不执行自动回迁，`--restore` 仅在人工确认后用于受控复核。
