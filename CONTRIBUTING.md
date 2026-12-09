@@ -63,3 +63,30 @@ node scripts/inventory-content/inventory.mjs             # 执行隔离并刷新
 node src/cli.mjs --dry-run                               # 校验规范 ID 映射稳定
 ```
 
+### 恢复步骤（仅用于误隔离或审计复核）
+
+`--restore` 会将 `archive/legacy-markdown/` 中**所有** `.md` 文件按 `zh-CN` 排序移回仓库根目录；若根目录已存在同名文件，则报错中止（不会覆盖）。因此必须先确认目标无冲突：
+
+1. 预演恢复，核对文件数量与命名：
+
+```bash
+node scripts/inventory-content/inventory.mjs --restore --dry-run
+```
+
+2. 在隔离副本或临时 `--root <dir>` 中验证，避免对整库执行全量恢复：
+
+```bash
+node scripts/inventory-content/inventory.mjs --restore --root <staging-dir>
+```
+
+3. 确认无误后对目标根目录执行恢复，并立即重新隔离经审批的合规文件：
+
+```bash
+node scripts/inventory-content/inventory.mjs --restore
+node scripts/inventory-content/inventory.mjs --dry-run
+```
+
+4. 若仅需恢复单个文件，优先使用手工复制并仅针对该文件复核，随后刷新 `docs/content-inventory.md` 与 `config/content-baseline.json`，再执行 `node src/cli/audit.mjs` 与 `node src/cli.mjs` 确认规则与映射一致。
+
+> **注意**：恢复高危营销语料到根目录会立即违反准入规则；恢复只应服务于审计复核或迁移验证，复核完成后必须重新隔离，且不得将恢复后的文件提交到可发布路径。
+
