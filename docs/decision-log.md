@@ -18,3 +18,19 @@
 - **决策**：引入 `axst-legacy-XXXX` / `axst-doc-XXXX` 规范 ID（正则见 `config/schema.json`），由 `src/metadata/id-map.mjs` 维护 `legacyFilename → canonicalId` 映射。加载已有映射时只追加新文件，按 `zh-CN` 排序分配下一个序号，历史映射不允许变更；重跑流水线保证幂等。
 - **兼容策略**：保留原始文件名字段和历史报告格式，不重写既有报告；`docs/canonical-documents.md` 提供「历史引用追踪」章节，用于从原始文件名反查规范 ID、归档路径与审核状态。映射表中缺失的归档文件单独列出，不自动删除映射条目。
 
+## ADR-003：分层架构与单一配置源
+
+- **日期**：2026-11-12
+- **状态**：已采纳
+- **背景**：早期脚本把扫描、风险判定与报告渲染耦合在一起，规则调整需要同时改多处代码，测试难以覆盖边界条件。
+- **决策**：拆分为 `src/pipeline/`（scan → parse → dedupe → risk → report）、`src/rules/`、`src/content/`、`src/metadata/`、`src/reporting/` 与 `src/cli/`。所有分类枚举、风险词项、边界限制与审批门禁集中到 `config/schema.json`、`config/content-sources.json` 与 `config/risk-rules.json`，代码仅读取并执行配置。
+- **后果**：修改词表或阈值无需改代码；`config/risk-rules.json` 中的规则 ID（`VAL-*`、`RISK-*`）成为配置、错误记录与文档之间的共同引用键。
+
+## ADR-004：单文件错误不中断批次，退出码分层
+
+- **日期**：2026-11-12
+- **状态**：已采纳
+- **背景**：语料规模达数百份文件，单个文件编码错误或体积超限不应导致整批审计无法产出报告。
+- **决策**：`src/pipeline/errors.mjs` 定义结构化错误模型（`stage`、`code`、`filename`、`message`、可选 `cause`）；单文件错误记入 `errors` 数组并继续流水线，批次退出码为 `2`；配置错误或报告写入失败抛出 `AuditError`，退出码为 `1`；无错误为 `0`。
+- **兼容策略**：错误 JSON 增加可选 `cause` 字段但不改变既有必填字段；报告按内容比对写入，未变化不触碰磁盘，避免无意义的时间戳抖动。
+
