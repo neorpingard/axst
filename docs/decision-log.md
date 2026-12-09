@@ -34,3 +34,11 @@
 - **决策**：`src/pipeline/errors.mjs` 定义结构化错误模型（`stage`、`code`、`filename`、`message`、可选 `cause`）；单文件错误记入 `errors` 数组并继续流水线，批次退出码为 `2`；配置错误或报告写入失败抛出 `AuditError`，退出码为 `1`；无错误为 `0`。
 - **兼容策略**：错误 JSON 增加可选 `cause` 字段但不改变既有必填字段；报告按内容比对写入，未变化不触碰磁盘，避免无意义的时间戳抖动。
 
+## ADR-005：高风险规则硬阻断与 medium 人工复核
+
+- **日期**：2026-11-12
+- **状态**：已采纳
+- **背景**：仅靠「命中风险词」不足以区分渠道推广与正常资讯；需要明确的门禁避免高风险文本被误标为可发布。
+- **决策**：`config/risk-rules.json` 的 `approvalGate` 将 `gambling-betting`、`invite-code`、`guaranteed-win`、`mentor-profit`、`recovery` 五类 `high` 级规则设为硬阻断，命中即 `quarantined`；`promotional-channel` 等 `medium` 级规则设为 `pending` 需人工复核；仅无命中方可 `approved`。`rejected` 与 `quarantined` 为永久阻断状态。
+- **后果**：高风险营销语料不可能通过自动化进入 `approved` 集合；合规科普如需引用必须脱敏，且不得保留推广词项、域名或邀请码。
+
