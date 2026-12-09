@@ -34,3 +34,32 @@ node scripts/inventory-content/inventory.mjs --dry-run
 
 合规文档建议放在 `docs/` 下（在 `content-sources.json` 的 `exclude` 中）；`README.md`、`CHANGELOG.md`、`CONTRIBUTING.md` 同样被排除在内容语料之外。若确需在仓库根目录新增可发布 Markdown，必须在 PR 中说明排除理由并获得维护者批准。
 
+## 3. 高风险术语拒绝清单
+
+命中以下任一术语即拒绝准入并触发隔离；清单以配置文件为准，此处为核心摘要：
+
+| 类别（`riskPatterns.id`） | 拒绝词项示例 |
+| --- | --- |
+| `RISK-GAMBLING-BET` | 博彩、投注、赌博、买彩票、购彩、赔率、倍投、大小单双、大小双单、快3、快三、分分彩、极速赛车、极速快3、幸运快3、彩票大厅 |
+| `RISK-INVITE-CODE` | 邀请码、推荐码、注册码、开户链接、点击注册、点击开户、网址复制浏览器打开、hf336、95hf、96hf |
+| `RISK-GUARANTEED-WIN` | 必中、包赚、包赔、稳赚、稳赢、精准100%、胜率98%、两期必中、2期必中、不会输、100% |
+| `RISK-MENTOR-PROFIT` | 导师带赚、带赚、导师计划、金牌导师、一对一导师、老师带、带人回血、助赢计划 |
+| `RISK-RECOVERY` | 回血、回本计划、上岸、翻盘、翻身、新人包赔、轻松上岸、返利、返佣、首存 |
+| `RISK-PROMOTIONAL-CHANNEL`（medium） | 计划群、聊天室、微信群、qq群、代理、首存即送、存款3送、信誉平台 |
+
+**不可豁免**：`high` 级类别（`gambling-betting`、`invite-code`、`guaranteed-win`、`mentor-profit`、`recovery`）没有发布豁免通道。即使是合规科普、风控研究或反诈引用，也必须只保留在 `archive/legacy-markdown/` 隔离区，并以脱敏方式在文档中描述，不得原文携带推广词项、域名或邀请码。
+
+`medium` 级命中须由维护者逐条确认：移除社群导流、代理招募与存款优惠信息后方可复核通过；保留纯资讯内容时也不得包含任何高风险词项。
+
+## 4. 归档隔离与恢复流程
+
+隔离由 `scripts/inventory-content/inventory.mjs` 执行：扫描根目录 `*.md`（排除 `README.md`、`CHANGELOG.md`、`docs/**`、`archive/**` 等），命中 `riskTerms` 或 `highRiskTerms` 的文件通过 `renameSync` 移入 `archive/legacy-markdown/`，并更新 `docs/content-inventory.md` 与 `config/content-baseline.json`（按 SHA-256 记录基线）。若目标路径已存在同名文件，脚本会报错并中止，避免覆盖历史证据。
+
+### 隔离步骤
+
+```bash
+node scripts/inventory-content/inventory.mjs --dry-run   # 预览将被隔离的文件
+node scripts/inventory-content/inventory.mjs             # 执行隔离并刷新基线与清单
+node src/cli.mjs --dry-run                               # 校验规范 ID 映射稳定
+```
+
