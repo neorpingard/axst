@@ -58,3 +58,39 @@ node src/cli.mjs
 
 产出 `docs/canonical-documents.md` 与 `config/canonical-documents.json`，并为新发现的归档文件在 `config/canonical-id-map.json` 中追加稳定 ID（格式 `axst-legacy-0001`）。历史映射只读不改；ID 缺失文件会在报告的「映射表中缺失的归档文件」列出。
 
+### 3. 内容盘点与隔离
+
+```bash
+node scripts/inventory-content/inventory.mjs --dry-run
+node scripts/inventory-content/inventory.mjs
+node scripts/inventory-content/inventory.mjs --restore
+```
+
+根目录新增 `.md` 文件若命中 `riskTerms` 或 `highRiskTerms`，会被隔离到 `archive/legacy-markdown/`；`--dry-run` 仅预览，不改动文件。恢复流程见 `docs/workflows.md` 与 `CONTRIBUTING.md`。
+
+## 审计输出解读
+
+审计成功后会在 `reports/` 目录生成三份文件（路径由 `config/pipeline.json` 的 `reports` 字段定义）：
+
+| 文件 | 内容 |
+| --- | --- |
+| `reports/audit-report.json` | 机器可读完整结果：汇总、文档清单、重复组、错误数组、退出码 |
+| `reports/audit-report.md` | 人可读报告：汇总表、风险等级分布、审核状态分布、文档清单、重复组、单文件错误 |
+| `reports/audit-errors.json` | 单文件错误日志（含 `stage`、`code`、`filename`、`message`、可选 `cause`） |
+
+控制台汇总示例：
+
+```text
+[audit] scanned=200 unique=200 exactDuplicates=0 nearDuplicates=0 errors=0 exitCode=0
+```
+
+字段含义：
+
+- `scanned`：扫描到的 Markdown 文件数。
+- `parsed` / `unique`：成功解析的记录数 / 去重后进入风险分级的文档数。
+- `exactDuplicates`：按 SHA-256 判定的完全重复数；`nearDuplicates`：按规范化标题判定的近似重复数。保留策略为 `first-deterministic`。
+- `errors`：单文件错误总数；逐条错误同时打印到 stderr 并写入 `reports/audit-errors.json`。
+- `byRiskLevel`：`none` / `low` / `medium` / `high` 分布；`byReviewStatus`：`quarantined` / `pending` / `approved` / `rejected` 分布；`bySourceKind`：`legacy-archive` / `root-corpus` 分布。
+- `bytes`：唯一文档内容总字节数。
+- `exitCode`：见下表。
+
