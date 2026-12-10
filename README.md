@@ -94,3 +94,27 @@ node scripts/inventory-content/inventory.mjs --restore
 - `bytes`：唯一文档内容总字节数。
 - `exitCode`：见下表。
 
+### 退出码
+
+| 退出码 | 含义 |
+| ---: | --- |
+| `0` | 成功，无单文件错误 |
+| `2` | 批次完成，但存在一个或多个单文件错误（详见 `reports/audit-errors.json`） |
+| `1` | 配置错误或运行时致命错误（如报告目录不可写） |
+
+错误对象遵循 `config/schema.json` 中的 `auditError` 定义；`stage` 取值 `scan`、`parse`、`dedupe`、`risk`、`report`，`code` 使用 `src/pipeline/errors.mjs` 中定义的枚举值。
+
+## 内容准入与封禁规则
+
+内容准入由三份配置协同控制：
+
+1. `config/content-sources.json`
+   - `riskTerms`：命中即视为历史营销语料，禁止留在根目录并移入 `archive/legacy-markdown/` 隔离。
+   - `highRiskTerms`：高风险词项子集，同时用于隔离判定。
+   - `quarantine.policy`：任何根目录 Markdown 命中上述词表即隔离，不作为可发布内容。
+2. `config/risk-rules.json`
+   - `boundaryRules`：编码（UTF-8、无 NUL/非法控制字符）、文件大小（1 B–2 MiB）、标题长度（1–160 码点）、front matter、schema、路径穿越、重复 ID 校验。
+   - `riskPatterns`：六类风险模式，其中 `gambling-betting`、`invite-code`、`guaranteed-win`、`mentor-profit`、`recovery` 为 `high`，`promotional-channel` 为 `medium`。
+   - `approvalGate`：命中任一 `high` 级规则的文档必须隔离（`quarantined`），禁止进入 `approved`；`medium` 级需人工复核（`pending`）；无命中方可 `approved`；`quarantined` / `rejected` 状态永久阻断发布。
+3. `config/schema.json`：定义 `reviewStatuses`、`riskLevels` 与文档字段约束。
+
