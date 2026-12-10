@@ -61,3 +61,26 @@ node src/cli.mjs
 - 映射缺失文件（映射表中有 ID 但归档中不存在）会在报告末节单独列出，供历史引用追踪。
 - 风险等级与审核状态由 `src/rules/policy.mjs` 的 `classifyRisk` / `deriveReviewStatus` 推导：`high → quarantined`、`medium/low → pending`、`none → approved`。
 
+## 4. 内容盘点、隔离与恢复
+
+```bash
+node scripts/inventory-content/inventory.mjs --dry-run
+node scripts/inventory-content/inventory.mjs
+node scripts/inventory-content/inventory.mjs --restore --dry-run
+node scripts/inventory-content/inventory.mjs --restore
+```
+
+- 盘点范围由 `config/content-sources.json` 的 `contentGlobs` 与 `exclude` 决定；默认扫描根目录 `*.md`，排除 `README.md`、`CHANGELOG.md`、`docs/**`、`archive/**`、`node_modules/**`、`.git/**`。
+- 对每份文件计算 SHA-256、字节数，并按 `riskTerms` / `highRiskTerms` 打标、检测完全相同哈希与归一化标题重复。
+- 当 `quarantine.enabled` 为 `true` 时命中任一风险词的文件被 `renameSync` 至 `archive/legacy-markdown/`；同名冲突会报错中止。
+- 盘点成功后刷新 `docs/content-inventory.md` 与 `config/content-baseline.json`。
+- `--restore` 将归档目录全部 `.md` 文件移回根目录；同名冲突同样报错中止。详细审批与恢复步骤见 [CONTRIBUTING.md](../CONTRIBUTING.md)。
+
+## 5. 新增 Markdown 准入流程
+
+1. 编写前对照高风险术语拒绝清单（见 `CONTRIBUTING.md` 与 `config/content-sources.json`）。
+2. 执行 `node scripts/inventory-content/inventory.mjs --dry-run` 确认不会被隔离。
+3. 执行 `node src/cli/audit.mjs --dry-run` 确认 `errors=0`、`exitCode=0`。
+4. 由维护者复核风险等级与审核状态；`quarantined`/`rejected` 禁止发布，`pending` 需人工结论。
+5. 提交变更时同步更新文档与单元测试，详见 `CONTRIBUTING.md`。
+
