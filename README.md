@@ -24,3 +24,37 @@
 | `docs/decision-log.md` | 架构与迁移决策记录 |
 | `CONTRIBUTING.md` | 贡献、审核与归档恢复规范 |
 
+## 安装
+
+- **运行环境**：Node.js 22.x 或更高版本（使用原生 ESM `.mjs`，无需编译）。
+- **依赖**：零外部依赖，无需 `npm install`；在仓库根目录即可直接运行。
+- **获取源码**：克隆仓库后进入根目录，执行 `node --test` 确认测试通过。
+
+```bash
+node --test
+```
+
+## 快速开始
+
+所有命令在仓库根目录执行。
+
+### 1. 运行统一审计流水线
+
+```bash
+node src/cli/audit.mjs --dry-run                 # 只计算并打印汇总，不写文件
+node src/cli/audit.mjs                           # 生成 reports/ 下的三份报告
+node src/cli/audit.mjs --stage risk              # 仅校验单个阶段名称
+node src/cli/audit.mjs --generated-at 2026-12-12 # 覆盖报告生成日期
+```
+
+可选参数：`--root <dir>`（项目根目录）、`--config <file>`（流水线配置，默认 `config/pipeline.json`）、`-h/--help`。未知参数会直接报错退出，不会静默忽略。
+
+### 2. 生成规范文档目录与 ID 映射
+
+```bash
+node src/cli.mjs --dry-run
+node src/cli.mjs
+```
+
+产出 `docs/canonical-documents.md` 与 `config/canonical-documents.json`，并为新发现的归档文件在 `config/canonical-id-map.json` 中追加稳定 ID（格式 `axst-legacy-0001`）。历史映射只读不改；ID 缺失文件会在报告的「映射表中缺失的归档文件」列出。
+
