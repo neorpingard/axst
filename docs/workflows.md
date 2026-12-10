@@ -43,3 +43,21 @@ node src/cli/audit.mjs --config config/pipeline.json --generated-at 2026-12-12 -
 
 所有报告按内容比对写入，内容未变化则跳过写盘，保证重复运行幂等。
 
+## 3. 规范文档目录与 ID 映射
+
+```text
+rules (config/schema.json, config/content-sources.json)
+  -> content (archive/legacy-markdown/*.md)
+  -> metadata (canonicalId ↔ legacyFilename)
+  -> reporting (docs/canonical-documents.md, config/canonical-documents.json)
+```
+
+```bash
+node src/cli.mjs --dry-run
+node src/cli.mjs
+```
+
+- 历史 ID 映射加载自 `config/canonical-id-map.json`；新文件按 `zh-CN` 排序依次追加 `axst-legacy-XXXX`，不改动已有映射。
+- 映射缺失文件（映射表中有 ID 但归档中不存在）会在报告末节单独列出，供历史引用追踪。
+- 风险等级与审核状态由 `src/rules/policy.mjs` 的 `classifyRisk` / `deriveReviewStatus` 推导：`high → quarantined`、`medium/low → pending`、`none → approved`。
+
