@@ -118,3 +118,29 @@ node scripts/inventory-content/inventory.mjs --restore
    - `approvalGate`：命中任一 `high` 级规则的文档必须隔离（`quarantined`），禁止进入 `approved`；`medium` 级需人工复核（`pending`）；无命中方可 `approved`；`quarantined` / `rejected` 状态永久阻断发布。
 3. `config/schema.json`：定义 `reviewStatuses`、`riskLevels` 与文档字段约束。
 
+### 高风险术语拒绝清单（摘要）
+
+以下词项命中任意一项即拒绝准入并隔离（完整列表见 `config/content-sources.json` 的 `highRiskTerms`、`config/risk-rules.json` 的 `riskPatterns`）：
+
+| 类别 | 典型拒绝词项 |
+| --- | --- |
+| 邀请码与引流域名 | `邀请码`、`点击注册`、`点击开户`、`hf336`、`95hf`、`96hf` |
+| 收益承诺与回本 | `必中`、`包赚`、`包赔`、`回血`、`首存`、`返佣` |
+| 导师带赚组织化 | `带赚`、`导师计划`、`金牌导师`、`导师回血` |
+| 博彩与投注玩法 | `博彩`、`投注`、`赌博`、`购彩`、`赔率`、`倍投`、`大小单双`、`快3`、`快三`、`分分彩`、`极速赛车` |
+| 社群与渠道推广 | `计划群`、`聊天室`、`微信群`、`qq群`、`代理` |
+
+新增 Markdown 的审核流程、豁免条件与归档恢复步骤见 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [docs/workflows.md](docs/workflows.md)。
+
+## 测试与校验
+
+```bash
+node --test                                     # 运行全部单元测试
+node --test src/cli.test.mjs                    # 运行指定测试文件
+node src/cli/audit.mjs --dry-run                # 不落盘校验审计流水线
+node src/cli.mjs --dry-run                      # 不落盘校验规范 ID 映射
+```
+
+## 变更记录
+
+版本变更、破坏性变更与兼容策略见 [CHANGELOG.md](CHANGELOG.md)；设计取舍见 [docs/decision-log.md](docs/decision-log.md)。
