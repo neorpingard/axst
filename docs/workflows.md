@@ -15,3 +15,31 @@ scan -> parse -> dedupe -> risk -> report
 
 单文件错误会被结构化为审计错误记录，批次继续执行；退出码汇总为 `2`。配置错误或报告写入失败属于致命错误，退出码 `1`。
 
+## 2. 统一审计
+
+```bash
+node src/cli/audit.mjs --dry-run
+node src/cli/audit.mjs
+node src/cli/audit.mjs --stage risk
+node src/cli/audit.mjs --config config/pipeline.json --generated-at 2026-12-12 --root .
+```
+
+支持参数：
+
+| 参数 | 说明 |
+| --- | --- |
+| `--dry-run` | 执行全部只读阶段并打印汇总，不写 `reports/` |
+| `--root <dir>` | 指定项目根目录 |
+| `--config <file>` | 指定流水线配置（相对 root） |
+| `--generated-at <date>` | 覆盖报告生成日期 |
+| `--stage <name>` | 仅校验阶段名是否合法（`scan`/`parse`/`dedupe`/`risk`/`report`） |
+| `-h`, `--help` | 显示帮助 |
+
+输出文件：
+
+- `reports/audit-report.json`：完整结构化结果（含 `summary`、`documents`、`duplicates`、`errors`、`exitCode`）
+- `reports/audit-report.md`：汇总、风险与审核状态分布、文档清单、重复组、单文件错误
+- `reports/audit-errors.json`：`{ version, generatedAt, count, errors }`
+
+所有报告按内容比对写入，内容未变化则跳过写盘，保证重复运行幂等。
+
