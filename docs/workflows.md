@@ -84,3 +84,21 @@ node scripts/inventory-content/inventory.mjs --restore
 4. 由维护者复核风险等级与审核状态；`quarantined`/`rejected` 禁止发布，`pending` 需人工结论。
 5. 提交变更时同步更新文档与单元测试，详见 `CONTRIBUTING.md`。
 
+## 6. 退出码与故障排查
+
+| 退出码 | 场景 | 处理 |
+| ---: | --- | --- |
+| `0` | 无单文件错误 | 正常 |
+| `2` | 存在单文件错误 | 查 `reports/audit-errors.json` 或 stderr 中的 `[stage] CODE filename: message` |
+| `1` | 配置错误、路径穿越或报告写入失败 | 检查 `config/*.json`、根目录权限与 `--root` |
+
+常见错误码定义于 `src/pipeline/errors.mjs`：`INVALID_CONFIG`、`SCAN_FAILED`、`READ_FAILED`、`INVALID_UTF8`、`FILE_TOO_LARGE`、`PARSE_FAILED`、`DEDUPE_FAILED`、`RISK_FAILED`、`REPORT_FAILED`。对应的规则 ID（`VAL-*`、`RISK-*`）见 `config/risk-rules.json`。
+
+## 7. 单元测试
+
+```bash
+node --test
+node --test src/cli.test.mjs scripts/inventory-content/inventory.test.mjs
+```
+
+测试覆盖 CLI 参数解析、规范化与排序、风险分级与审批门禁、报告渲染、ID 映射幂等性、盘点隔离与恢复等核心路径。
