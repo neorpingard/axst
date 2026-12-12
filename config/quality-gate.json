@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-20",
+  "description": "AXST 发布质量门禁配置：定义格式检查、schema 校验、风险扫描、单元测试与文档更新检查的可执行步骤。",
+  "exitCodes": {
+    "success": 0,
+    "failed": 1,
+    "usage": 2
+  },
+  "checks": [
+    {
+      "id": "format",
+      "title": "格式检查（JSON 合法性、Markdown 换行与空白、UTF-8/BOM  hygiene）",
+      "command": ["node", "scripts/quality-gate/quality-gate.mjs", "--only", "format"],
+      "required": true
+    },
+    {
+      "id": "schema",
+      "title": "配置与 Schema 校验",
+      "command": ["node", "scripts/quality-gate/quality-gate.mjs", "--only", "schema"],
+      "required": true
+    },
+    {
+      "id": "risk",
+      "title": "风险扫描与内容准入（审计流水线 + 根目录盘点）",
+      "command": ["node", "scripts/quality-gate/quality-gate.mjs", "--only", "risk"],
+      "required": true
+    },
+    {
+      "id": "tests",
+      "title": "单元测试",
+      "command": ["node", "--test"],
+      "required": true
+    },
+    {
+      "id": "docs",
+      "title": "README / CHANGELOG 更新检查",
+      "command": ["node", "scripts/quality-gate/quality-gate.mjs", "--only", "docs"],
+      "required": true
+    }
+  ],
+  "formatRules": {
+    "jsonFiles": ["config/*.json"],
+    "markdownFiles": ["*.md", "docs/*.md"],
+    "requireFinalNewline": true,
+    "rejectCrLf": true,
+    "rejectBom": true,
+    "rejectTrailingWhitespace": true,
+    "rejectTabsInMarkdown": true
+  },
+  "schemaRules": {
+    "configs": [
+      "config/schema.json",
+      "config/pipeline.json",
+      "config/content-sources.json",
+      "config/risk-rules.json",
+      "config/content-baseline.json",
+      "config/quality-gate.json",
+      "config/canonical-id-map.json"
+    ],
+    "riskRuleCategories": {
+      "requiredFields": ["id", "category", "severity", "fieldPaths", "patterns", "remediation"],
+      "severities": ["high", "medium", "low"],
+      "blockedCategoriesMustBeHigh": true
+    }
+  },
+  "riskRules": {
+    "auditCommand": ["node", "src/cli/audit.mjs", "--dry-run"],
+    "inventoryCommand": ["node", "scripts/inventory-content/inventory.mjs", "--dry-run"],
+    "canonicalCommand": ["node", "src/cli.mjs", "--dry-run"],
+    "requireZeroAuditErrors": true,
+    "requireNoQuarantine": true
+  },
+  "docsRules": {
+    "readme": "README.md",
+    "changelog": "CHANGELOG.md",
+    "requiredReadmeSections": [
+      "## 目录结构",
+      "## 安装",
+      "## 快速开始",
+      "## 内容准入与封禁规则",
+      "## 测试与校验",
+      "## 发布流程"
+    ],
+    "requiredChangelogSections": ["## [1.1.0]"],
+    "requiredReleaseArtifacts": [
+      "docs/release-checklist.md",
+      "scripts/rollback-archive/rollback-archive.mjs"
+    ],
+    "dateFormat": "^\\d{4}-\\d{2}-\\d{2}$",
+    "requireCurrentReleaseEntry": true,
+    "failOnBrokenRelativeLinks": true
+  }
+}
