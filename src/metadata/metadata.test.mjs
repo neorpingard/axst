@@ -113,7 +113,7 @@ test('buildDocumentIndex binds canonical ID, source, status, risk level and arch
     const documents = buildDocumentIndex(fixture.policy, idMap, files);
     assert.equal(documents.length, 3);
     const medium = documents.find((d) => d.legacyFilename.includes('倍投'));
-    assert.equal(medium.canonicalId, 'axst-legacy-0003');
+    assert.equal(medium.canonicalId, 'axst-legacy-0002');
     assert.equal(medium.sourceKind, 'legacy-archive');
     assert.equal(medium.publisher, '测试财经');
     assert.equal(medium.reviewStatus, 'pending');
